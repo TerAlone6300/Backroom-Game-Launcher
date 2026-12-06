@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Game Launcher</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="window">
+    <header class="titlebar">
+      <div class="titlebar-left">
+        <div class="brand-badge">◈</div>
+        <div class="brand-copy">
+          <span class="brand-name">GAME LAUNCHER</span>
+          <span class="brand-tag">Java games · runtimes · servers</span>
+        </div>
+      </div>
+      <div class="titlebar-controls" aria-hidden="true">
+        <span class="win-btn">─</span>
+        <span class="win-btn">□</span>
+        <span class="win-btn close">×</span>
+      </div>
+    </header>
+
+    <div class="shell">
+      <nav class="sidebar" id="sidebar">
+        <div class="sidebar-section">Navigate</div>
+        <button class="nav-item active" data-view="overview"><span class="nav-ico">◈</span> Overview</button>
+        <button class="nav-item" data-view="game"><span class="nav-ico">▶</span> Game</button>
+        <button class="nav-item" data-view="server"><span class="nav-ico">▣</span> Server</button>
+        <div class="sidebar-section">System</div>
+        <button class="nav-item" data-view="downloads"><span class="nav-ico">↓</span> Downloads</button>
+        <button class="nav-item" data-view="runtime"><span class="nav-ico">◉</span> Runtime</button>
+        <button class="nav-item" data-view="console"><span class="nav-ico">⌘</span> Console</button>
+        <button class="nav-item" data-view="settings"><span class="nav-ico">⚙</span> Settings</button>
+        <div class="sidebar-foot">
+          <strong>Backroom ready</strong>
+          <span>Official JAR builds · Temurin JRE · no cheats</span>
+        </div>
+      </nav>
+
+      <main class="content">
+        <!-- OVERVIEW -->
+        <section class="view active" id="view-overview">
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">Overview</h1>
+              <p class="view-sub">Launch your selected profile, check Java runtime health, and scan recent activity.</p>
+            </div>
+          </div>
+
+          <div class="card profile-card">
+            <div class="profile-art">
+              <span class="profile-art-badge">SELECTED PROFILE</span>
+            </div>
+            <div class="profile-body">
+              <h2 id="ov-name">Backroom</h2>
+              <div class="stat-pills">
+                <span class="pill">Type · <strong id="ov-type">Game</strong></span>
+                <span class="pill">Version · <strong id="ov-version">1.0.0</strong></span>
+                <span class="pill">Java · <strong id="ov-java">OpenJDK 21</strong></span>
+                <span class="pill ready" id="ov-status">● Ready</span>
+              </div>
+              <div class="btn-row">
+                <button class="btn primary lg" id="btn-launch-game">▶ Launch Game</button>
+                <button class="btn lg" data-goto="game">Configure</button>
+                <button class="btn ghost lg" data-goto="console">Open Console</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-bottom:1rem">
+            <div class="metric">
+              <span class="k">Java runtime</span>
+              <span class="v" id="ov-runtime-name">OpenJDK 21</span>
+              <p class="status ready" id="ov-runtime-status" style="margin:0.35rem 0 0">● Installed</p>
+            </div>
+            <div class="metric">
+              <span class="k">Memory limit</span>
+              <span class="v"><span id="ov-memory">4096</span> MB</span>
+              <p class="muted" style="margin:0.35rem 0 0">Allocated to profile</p>
+            </div>
+            <div class="metric">
+              <span class="k">Process</span>
+              <span class="v">Idle</span>
+              <p class="muted" style="margin:0.35rem 0 0">No active instance</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-label">Quick actions</div>
+              <div class="btn-row" style="margin-top:0">
+                <button class="btn" data-goto="runtime">Manage runtime</button>
+                <button class="btn" data-goto="downloads">Download JAR</button>
+                <button class="btn" data-goto="settings">Memory settings</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-label">Recent activity</div>
+              <ul class="activity" id="activity-list">
+                <li><span class="ts">[16:30:21]</span> Launcher initialized</li>
+                <li><span class="ts">[16:30:22]</span> OpenJDK 21 detected</li>
+                <li><span class="ts">[16:30:23]</span> Backroom profile is ready</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- GAME -->
+        <section class="view" id="view-game">
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">Game Manager</h1>
+              <p class="view-sub">Import executable JARs, pick a Java runtime, and launch with profile-specific memory settings.</p>
+            </div>
+            <button class="btn primary" id="btn-add-game">+ Add game</button>
+          </div>
+
+          <p class="section-label">Installed games</p>
+          <div class="card list-card" id="game-list">
+            <div class="list-item">
+              <div class="list-main">
+                <div class="list-thumb">BR</div>
+                <div>
+                  <h3>Backroom</h3>
+                  <div class="stat-pills">
+                    <span class="pill">v1.0.0</span>
+                    <span class="pill">Executable JAR</span>
+                    <span class="pill">Java 21</span>
+                    <span class="pill ready">● Ready</span>
+                  </div>
+                </div>
+              </div>
+              <div class="btn-row" style="margin:0">
+                <button class="btn primary btn-play-game">▶ Play</button>
+                <button class="btn" data-open-modal="game-config">Configure</button>
+                <button class="btn ghost">Open folder</button>
+                <button class="btn danger">Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-label">Add game profile</div>
+            <div class="form-grid">
+              <label>Profile name<input type="text" id="game-name" value="Backroom" /></label>
+              <label>Java runtime
+                <select id="game-runtime">
+                  <option>OpenJDK 21</option>
+                  <option>Eclipse Temurin 21</option>
+                  <option>Eclipse Temurin 25</option>
+                </select>
+              </label>
+              <label class="full">JAR file / URL
+                <div class="input-row">
+                  <input type="text" id="game-jar" value="/games/backroom.jar" />
+                  <button class="btn">Browse</button>
+                </div>
+              </label>
+              <label class="full">Working directory
+                <div class="input-row">
+                  <input type="text" id="game-workdir" value="/games/backroom/" />
+                  <button class="btn">Browse</button>
+                </div>
+              </label>
+            </div>
+            <div class="btn-row end">
+              <button class="btn">Import JAR</button>
+              <button class="btn primary">Save profile</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SERVER -->
+        <section class="view" id="view-server">
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">Server Manager</h1>
+              <p class="view-sub">Server profiles stay separate from game profiles — own JAR, memory, and console controls.</p>
+            </div>
+            <button class="btn primary">+ Add server</button>
+          </div>
+
+          <p class="section-label">Server profiles</p>
+          <div class="card list-card">
+            <div class="list-item">
+              <div class="list-main">
+                <div class="list-thumb">SV</div>
+                <div>
+                  <h3>Backroom Dedicated Server</h3>
+                  <div class="stat-pills">
+                    <span class="pill">backroom-server.jar</span>
+                    <span class="pill">OpenJDK 21</span>
+                    <span class="pill">● Stopped</span>
+                  </div>
+                </div>
+              </div>
+              <div class="btn-row" style="margin:0">
+                <button class="btn primary" id="btn-start-server">▶ Start</button>
+                <button class="btn">Configure</button>
+                <button class="btn ghost">Open folder</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-label">Server configuration</div>
+            <div class="form-grid">
+              <label>Profile name<input type="text" value="Backroom Dedicated Server" /></label>
+              <label>Java runtime
+                <select>
+                  <option>OpenJDK 21</option>
+                  <option>Eclipse Temurin 21</option>
+                </select>
+              </label>
+              <label class="full">Server JAR
+                <div class="input-row">
+                  <input type="text" value="backroom-server.jar" />
+                  <button class="btn">Browse</button>
+                </div>
+              </label>
+              <label class="full">Working directory
+                <div class="input-row">
+                  <input type="text" value="./servers/backroom/" />
+                  <button class="btn">Browse</button>
+                </div>
+              </label>
+              <label>Minimum memory (MB)<input type="number" value="1024" min="256" /></label>
+              <label>Maximum memory (MB)<input type="number" value="4096" min="512" /></label>
+            </div>
+            <div class="btn-row end">
+              <button class="btn">Edit JVM arguments</button>
+              <button class="btn primary">Save configuration</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- DOWNLOADS -->
+        <section class="view" id="view-downloads">
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">Downloads</h1>
+              <p class="view-sub">Pull game or server JARs into a profile folder. Runtime installs live under Runtime.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-label">New download</div>
+            <div class="form-grid">
+              <label>Name<input type="text" id="dl-name" value="Backroom" /></label>
+              <label>Target type
+                <select id="dl-type">
+                  <option>Game</option>
+                  <option>Server</option>
+                </select>
+              </label>
+              <label class="full">JAR URL<input type="url" id="dl-url" placeholder="https://github.com/…/Backrooms-v1.0.45.jar" /></label>
+              <label class="full">Save location
+                <div class="input-row">
+                  <input type="text" value="./games/backroom/" />
+                  <button class="btn">Browse</button>
+                </div>
+              </label>
+            </div>
+            <div class="btn-row">
+              <button class="btn primary lg" id="btn-download">Download</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-label">Active downloads</div>
+              <div class="download-item" id="active-download" hidden>
+                <div class="download-head">
+                  <strong id="dl-file">backroom.jar</strong>
+                  <button class="btn danger sm">Cancel</button>
+                </div>
+                <div class="progress"><div class="progress-bar" id="dl-bar" style="width:0%"></div></div>
+                <div class="meta-row">
+                  <span id="dl-pct">0%</span>
+                  <span id="dl-size">0 MB / 0 MB</span>
+                </div>
+              </div>
+              <p class="muted" id="dl-empty">No active downloads.</p>
+            </div>
+            <div class="card">
+              <div class="card-label">History</div>
+              <ul class="history" id="dl-history">
+                <li><span>OpenJDK 21 runtime</span><span class="tag">Completed</span></li>
+                <li><span>backroom.jar</span><span class="tag">Completed</span></li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- RUNTIME -->
+        <section class="view" id="view-runtime">
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">Java Runtime</h1>
+              <p class="view-sub">Detect local installs or download Eclipse Temurin (LTS 21+).</p>
+            </div>
+          </div>
+
+          <p class="section-label">Installed runtimes</p>
+          <div class="card list-card">
+            <div class="list-item">
+              <div class="list-main">
+                <div class="list-thumb">21</div>
+                <div>
+                  <h3>Eclipse Temurin 21</h3>
+                  <div class="stat-pills">
+                    <span class="pill">21.x</span>
+                    <span class="pill">Auto architecture</span>
+                    <span class="pill ready">● Installed</span>
+                  </div>
+                </div>
+              </div>
+              <div class="btn-row" style="margin:0">
+                <button class="btn primary">Set default</button>
+                <button class="btn">Details</button>
+                <button class="btn danger">Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-label">Install runtime</div>
+              <div class="form-grid" style="grid-template-columns:1fr">
+                <label>Distribution
+                  <select><option>Eclipse Temurin</option></select>
+                </label>
+                <label>Java version
+                  <select id="rt-version">
+                    <option>21</option>
+                    <option>25</option>
+                  </select>
+                </label>
+                <label>Architecture
+                  <select>
+                    <option>Auto-detect</option>
+                    <option>x64</option>
+                    <option>aarch64</option>
+                  </select>
+                </label>
+              </div>
+              <div class="btn-row">
+                <button class="btn primary lg" id="btn-install-runtime">Download &amp; install</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-label">Setup behavior</div>
+              <label class="check"><input type="checkbox" checked /> Detect compatible Java automatically</label>
+              <label class="check"><input type="checkbox" checked /> Offer install when none is available</label>
+              <label class="check"><input type="checkbox" /> Automatically update runtimes</label>
+            </div>
+          </div>
+        </section>
+
+        <!-- CONSOLE -->
+        <section class="view" id="view-console">
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">Console <span class="muted" style="font-weight:600">/ Backroom</span></h1>
+              <p class="view-sub">Stdout and stderr from the selected game or server process.</p>
+            </div>
+            <span class="status stopped" id="console-state">● STOPPED</span>
+          </div>
+          <div class="filter-row">
+            <div class="chip-group">
+              <button class="chip active">ALL</button>
+              <button class="chip">INFO</button>
+              <button class="chip">WARN</button>
+              <button class="chip">ERROR</button>
+            </div>
+            <label class="check inline"><input type="checkbox" checked id="auto-scroll" /> Auto-scroll</label>
+          </div>
+          <pre class="console" id="console-out"></pre>
+          <div class="btn-row" style="margin-top:0">
+            <button class="btn" id="btn-clear-log">Clear view</button>
+            <button class="btn">Save log</button>
+            <button class="btn ghost">Open log folder</button>
+            <button class="btn danger" id="btn-terminate">Terminate process</button>
+          </div>
+          <div class="card tight" id="server-cmd-box" hidden style="margin-top:1rem">
+            <div class="card-label">Server command</div>
+            <div class="input-row">
+              <input type="text" id="server-cmd" placeholder="Enter server command…" />
+              <button class="btn primary" id="btn-send-cmd">Send</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="view" id="view-settings">
+          <div class="view-head">
+            <div>
+              <h1 class="view-title">Settings</h1>
+              <p class="view-sub">Defaults for language, theme, Java detection, and memory.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-label">General</div>
+              <div class="form-grid" style="grid-template-columns:1fr">
+                <label>Launcher language
+                  <select id="set-lang">
+                    <option>English (US)</option>
+                    <option>Tiếng Việt</option>
+                  </select>
+                </label>
+                <label>Theme
+                  <select id="set-theme">
+                    <option>Dark</option>
+                    <option>Light</option>
+                  </select>
+                </label>
+                <label>Minimize to tray
+                  <select>
+                    <option>OFF</option>
+                    <option>ON</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-label">Java</div>
+              <div class="form-grid" style="grid-template-columns:1fr">
+                <label>Default runtime
+                  <select>
+                    <option>OpenJDK 21</option>
+                    <option>Eclipse Temurin 21</option>
+                  </select>
+                </label>
+                <label>JVM auto-detection
+                  <select><option>ON</option><option>OFF</option></select>
+                </label>
+                <label>Offer JRE installation
+                  <select><option>ON</option><option>OFF</option></select>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-label">Default memory</div>
+            <div class="form-grid">
+              <label>Minimum memory (MB)<input type="number" id="set-min-mem" value="1024" /></label>
+              <label>Maximum memory (MB)<input type="number" id="set-max-mem" value="4096" /></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-label">Advanced</div>
+            <div class="btn-row" style="margin-top:0">
+              <button class="btn">Edit JVM arguments</button>
+              <button class="btn">Environment variables</button>
+              <button class="btn ghost">Runtime folder</button>
+              <button class="btn ghost">Logs folder</button>
+            </div>
+          </div>
+
+          <div class="btn-row end">
+            <button class="btn">Restore defaults</button>
+            <button class="btn primary lg" id="btn-save-settings">Save settings</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="statusbar">
+      <span>Launcher v1.0.0</span>
+      <span>Java: <strong id="sb-java">OpenJDK 21</strong></span>
+      <span><span class="dot"></span><span id="sb-ready">All systems ready</span></span>
+    </footer>
+  </div>
+
+  <div class="modal" id="modal-game-config" hidden>
+    <div class="modal-card">
+      <h2>Game configuration</h2>
+      <div class="card-label">General</div>
+      <div class="form-grid">
+        <label>Profile name<input type="text" value="Backroom" /></label>
+        <label>Java runtime
+          <select><option>OpenJDK 21</option></select>
+        </label>
+        <label class="full">Executable JAR
+          <div class="input-row">
+            <input type="text" value="backroom.jar" />
+            <button class="btn">Browse</button>
+          </div>
+        </label>
+        <label class="full">Working directory
+          <div class="input-row">
+            <input type="text" value="./games/backroom/" />
+            <button class="btn">Browse</button>
+          </div>
+        </label>
+      </div>
+      <div class="card-label" style="margin-top:0.85rem">Memory</div>
+      <div class="form-grid">
+        <label>Minimum memory (MB)<input type="number" value="1024" /></label>
+        <label>Maximum memory (MB)<input type="number" value="4096" /></label>
+      </div>
+      <div class="card-label" style="margin-top:0.85rem">JVM arguments</div>
+      <textarea class="jvm-box" rows="3">-XX:+UseG1GC
+-XX:+ParallelRefProcEnabled</textarea>
+      <div class="btn-row end">
+        <button class="btn" data-close-modal>Cancel</button>
+        <button class="btn primary" data-close-modal>Save changes</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
