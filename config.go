@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 )
@@ -22,7 +23,15 @@ func configDir() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(home, ".backrooms-launcher")
+	dir := filepath.Join(home, ".backrooms-game-launcher")
+	legacyDir := filepath.Join(home, ".backrooms-launcher")
+	if _, err := os.Stat(dir); os.IsNotExist(err) {
+		if _, legacyErr := os.Stat(legacyDir); legacyErr == nil {
+			if err := os.Rename(legacyDir, dir); err != nil {
+				return "", fmt.Errorf("migrate launcher data: %w", err)
+			}
+		}
+	}
 	for _, sub := range []string{"", "logs", "runtime", "game"} {
 		if err := os.MkdirAll(filepath.Join(dir, sub), 0o755); err != nil {
 			return "", err
@@ -44,7 +53,7 @@ func defaultConfig() Config {
 		Language:   "vi",
 		MemoryMB:   2048,
 		JvmArgs:    []string{"-XX:+UseG1GC"},
-		ServerPort: 25565,
+		ServerPort: 7777,
 		Repo:       "TerAlone6300/Backroom",
 	}
 }

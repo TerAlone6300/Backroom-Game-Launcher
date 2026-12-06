@@ -1,13 +1,21 @@
 package main
 
 import (
+	"embed"
 	"bufio"
 	"fmt"
+	"log"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
+
+//go:embed ui
+var desktopAssets embed.FS
 
 // No cheat / unlock / progress override code. Launcher only installs runtime,
 // downloads official release jars, and starts the game or server.
@@ -31,6 +39,11 @@ func main() {
 	}
 	defer StopDiscordRPC()
 
+	if len(os.Args) == 1 {
+		runDesktop()
+		return
+	}
+
 	if len(os.Args) > 1 {
 		if err := runCmd(&cfg, os.Args[1:]); err != nil {
 			fmt.Fprintln(os.Stderr, err)
@@ -41,6 +54,32 @@ func main() {
 	if err := menu(&cfg); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
+	}
+}
+
+func runDesktop() {
+	assets, err := fs.Sub(desktopAssets, "ui")
+	if err != nil {
+		log.Printf("load embedded UI: %v", err)
+		return
+	}
+	api := NewLauncherHTTPService()
+	app := application.New(application.Options{
+		Name: "Backrooms Game Launcher",
+		Assets: application.AssetOptions{
+			Handler: application.BundledAssetFileServer(assets),
+		},
+		Services: []application.Service{
+			application.NewService(api, application.ServiceOptions{Route: "/api"}),
+		},
+	})
+	_ = app.NewWebviewWindowWithOptions(application.WebviewWindowOptions{
+		Title:  "Backrooms Game Launcher",
+		Width:  1180,
+		Height: 780,
+	})
+	if err := app.Run(); err != nil {
+		log.Printf("launcher stopped: %v", err)
 	}
 }
 
@@ -73,7 +112,7 @@ func runCmd(cfg *Config, args []string) error {
 }
 
 func printHelp() {
-	fmt.Print(`liminal-launcher
+	fmt.Print(`Backrooms Game Launcher
 
   (no args)   interactive menu
   play [host] launch client
@@ -144,7 +183,7 @@ func menu(cfg *Config) error {
 }
 
 func header(cfg *Config) {
-	fmt.Printf("\n  %s%sLIMINAL%s  %slauncher%s\n", cBold, cCyan, cReset, cDim, cReset)
+	fmt.Printf("\n  %s%sBACKROOMS%s  %sGAME LAUNCHER%s\n", cBold, cCyan, cReset, cDim, cReset)
 	fmt.Printf("  %sBackrooms · official builds only%s\n", cDim, cReset)
 }
 

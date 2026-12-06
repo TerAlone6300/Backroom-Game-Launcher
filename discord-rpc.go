@@ -14,8 +14,8 @@ import (
 
 // DiscordClientID is the Application ID from https://discord.com/developers/applications
 // Create an app → OAuth2/General → copy Application ID.
-// Override at runtime with LIMINAL_DISCORD_CLIENT_ID.
-var DiscordClientID = envOr("LIMINAL_DISCORD_CLIENT_ID", "0")
+// BACKROOMS_DISCORD_CLIENT_ID is preferred; the old variable remains supported.
+var DiscordClientID = envOr("BACKROOMS_DISCORD_CLIENT_ID", envOr("LIMINAL_DISCORD_CLIENT_ID", "0"))
 
 const (
 	rpcOpcodeHandshake = 0
@@ -155,7 +155,7 @@ func setDiscordActivity(details, state, mode string) error {
 			SmallText:  mode,
 		},
 		Buttons: []rpcButton{
-			{Label: "GitHub", URL: "https://github.com/TerAlone6300/Backroom"},
+			{Label: "GitHub", URL: "https://github.com/TerAlone6300/Backroom-Game-Launcher"},
 		},
 	}
 	return rpc.setActivityLocked(act)
@@ -188,8 +188,8 @@ func (d *discordRPC) handshake() error {
 	if err := d.writeFrame(rpcOpcodeHandshake, body); err != nil {
 		return err
 	}
-	_, _, _ = d.readFrame()
-	return nil
+	_, _, err = d.readFrame()
+	return err
 }
 
 func (d *discordRPC) writeFrame(opcode uint32, payload []byte) error {

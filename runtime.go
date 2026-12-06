@@ -14,7 +14,10 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 )
+
+var launcherHTTPClient = &http.Client{Timeout: 30 * time.Minute}
 
 func detectJava(explicit string) (string, bool) {
 	if explicit != "" {
@@ -41,8 +44,8 @@ func temurinFeature() (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	req.Header.Set("User-Agent", "liminal-launcher")
-	res, err := http.DefaultClient.Do(req)
+	req.Header.Set("User-Agent", "Backrooms-Game-Launcher")
+	res, err := launcherHTTPClient.Do(req)
 	if err != nil {
 		return 0, err
 	}
@@ -143,9 +146,9 @@ func listJarReleases(repo string) ([]ghRelease, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "liminal-launcher")
+	req.Header.Set("User-Agent", "Backrooms-Game-Launcher")
 	req.Header.Set("Accept", "application/vnd.github+json")
-	res, err := http.DefaultClient.Do(req)
+	res, err := launcherHTTPClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -167,31 +170,19 @@ func listJarReleases(repo string) ([]ghRelease, error) {
 }
 
 func jarAssetURL(r ghRelease) string {
-	var fallback string
 	for _, a := range r.Assets {
 		name := strings.ToLower(a.Name)
-		if !strings.HasSuffix(name, ".jar") {
-			continue
-		}
-		if strings.Contains(name, "backrooms") {
+		if strings.HasSuffix(name, ".jar") && strings.Contains(name, "backrooms") {
 			return a.URL
 		}
-		if fallback == "" {
-			fallback = a.URL
-		}
 	}
-	return fallback
+	return ""
 }
 
 func jarAssetName(r ghRelease) string {
 	for _, a := range r.Assets {
 		name := strings.ToLower(a.Name)
 		if strings.HasSuffix(name, ".jar") && strings.Contains(name, "backrooms") {
-			return a.Name
-		}
-	}
-	for _, a := range r.Assets {
-		if strings.HasSuffix(strings.ToLower(a.Name), ".jar") {
 			return a.Name
 		}
 	}
@@ -220,6 +211,9 @@ func downloadLatestJar(cfg Config, dir string, progress func(int64, int64)) (str
 		return "", "", fmt.Errorf("no jar releases")
 	}
 	url := jarAssetURL(rels[0])
+	if url == "" {
+		return "", "", fmt.Errorf("latest release has no Backrooms JAR asset")
+	}
 	dest := filepath.Join(dir, "game", "backrooms.jar")
 	if err := downloadFile(url, dest, progress); err != nil {
 		return "", "", err
@@ -264,8 +258,8 @@ func downloadFile(url, dest string, progress func(int64, int64)) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "liminal-launcher")
-	res, err := http.DefaultClient.Do(req)
+	req.Header.Set("User-Agent", "Backrooms-Game-Launcher")
+	res, err := launcherHTTPClient.Do(req)
 	if err != nil {
 		return err
 	}
@@ -276,11 +270,15 @@ func downloadFile(url, dest string, progress func(int64, int64)) error {
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return err
 	}
-	f, err := os.Create(dest)
+	tmp := dest + ".part"
+	f, err := os.Create(tmp)
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() {
+		_ = f.Close()
+		_ = os.Remove(tmp)
+	}()
 	buf := make([]byte, 256*1024)
 	var written int64
 	for {
@@ -295,6 +293,15 @@ func downloadFile(url, dest string, progress func(int64, int64)) error {
 			}
 		}
 		if rerr == io.EOF {
+			if err := f.Sync(); err != nil {
+				return err
+			}
+			if err := f.Close(); err != nil {
+				return err
+			}
+			if err := os.Rename(tmp, dest); err != nil {
+				return err
+			}
 			return nil
 		}
 		if rerr != nil {
