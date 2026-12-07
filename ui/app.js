@@ -35,18 +35,46 @@
     return new Date().toLocaleTimeString("en-GB", { hour12: false });
   }
 
+  // Game output arrives as plain text: color each line by the level it mentions.
+  function renderRaw(out, content) {
+    const frag = document.createDocumentFragment();
+    content.split("\n").forEach((line) => {
+      const ln = document.createElement("span");
+      const lv = /\b(ERROR|SEVERE|FATAL|Exception)\b/.test(line) ? "error" : /\bWARN(ING)?\b/.test(line) ? "warn" : "info";
+      ln.className = `ln lv-${lv}`;
+      ln.textContent = line;
+      frag.append(ln);
+    });
+    out.replaceChildren(frag);
+  }
+
   function log(level, msg) {
+    const lv = level.toLowerCase();
     const el = $("#console-out");
-    el.textContent += `[${now()}] [${level}] ${msg}\n`;
+    const ln = document.createElement("span");
+    ln.className = `ln lv-${lv}`;
+    const ts = document.createElement("span");
+    ts.className = "ts";
+    ts.textContent = `[${now()}]`;
+    const tag = document.createElement("span");
+    tag.className = "lv";
+    tag.textContent = `[${level}]`;
+    ln.append(ts, " ", tag, ` ${msg}`);
+    el.append(ln);
     if ($("#auto-scroll")?.checked) el.scrollTop = el.scrollHeight;
     const act = $("#activity-list");
     if (act) {
       const li = document.createElement("li");
-      li.innerHTML = `<span class="ts">[${now()}]</span> ${msg}`;
+      li.className = `lv-${lv}`;
+      const t2 = document.createElement("span");
+      t2.className = "ts";
+      t2.textContent = `[${now()}]`;
+      li.append(t2, ` ${msg}`);
       act.prepend(li);
       while (act.children.length > 8) act.lastChild.remove();
     }
   }
+
 
   function setProcess(status) {
     state.process = status;
@@ -186,6 +214,7 @@
     chip.addEventListener("click", () => {
       $$(".chip").forEach((c) => c.classList.remove("active"));
       chip.classList.add("active");
+      $("#console-out").dataset.filter = chip.dataset.f;
     });
   });
 
@@ -207,6 +236,20 @@
   media.addEventListener("change", () => {
     if (themeSel.value === "System") applyTheme("System");
   });
+
+  // Accent color: one value tints buttons, highlights, and tags everywhere.
+  const swatches = $$("#set-accent .swatch");
+  function applyAccent(name) {
+    document.documentElement.dataset.accent = name;
+    swatches.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.accent === name)));
+  }
+  applyAccent(localStorage.getItem("accent") || "indigo");
+  swatches.forEach((b) =>
+    b.addEventListener("click", () => {
+      localStorage.setItem("accent", b.dataset.accent);
+      applyAccent(b.dataset.accent);
+    })
+  );
 
   // Command menu (Ctrl/Cmd+K) and number-key navigation
   const viewOrder = ["overview", "game", "server", "downloads", "runtime", "console", "settings"];
@@ -297,7 +340,7 @@
       const content = result.content || "";
       if (content && !out.dataset.lastLogContent) out.dataset.lastLogContent = content;
       else if (content && content !== out.dataset.lastLogContent) {
-        out.textContent = content;
+        renderRaw(out, content);
         out.dataset.lastLogContent = content;
         if ($("#auto-scroll")?.checked) out.scrollTop = out.scrollHeight;
       }

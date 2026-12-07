@@ -60,7 +60,7 @@
           </div>
           <div class="btn-row">
             <button class="btn" data-goto="game">Configure</button>
-            <button class="btn primary lg" id="btn-launch-game">Launch</button>
+            <button class="btn play lg" id="btn-launch-game">Launch</button>
           </div>
         </div>
 
@@ -87,14 +87,14 @@
         <div class="panel list" id="game-list">
           <div class="row">
             <div class="row-main">
-              <div class="thumb">BR</div>
+              <div class="thumb t-game">BR</div>
               <div>
                 <h3>Backroom</h3>
                 <p class="meta">v1.0.0<i></i>Executable JAR<i></i>Java 21<i></i><span class="status ready">Ready</span></p>
               </div>
             </div>
             <div class="btn-row">
-              <button class="btn primary btn-play-game">Play</button>
+              <button class="btn play btn-play-game">Play</button>
               <button class="btn" data-open-modal="game-config">Configure</button>
               <button class="btn ghost">Open folder</button>
               <button class="btn ghost danger">Remove</button>
@@ -146,14 +146,14 @@
         <div class="panel list">
           <div class="row">
             <div class="row-main">
-              <div class="thumb">SV</div>
+              <div class="thumb t-server">SV</div>
               <div>
                 <h3>Backroom Dedicated Server</h3>
                 <p class="meta">backroom-server.jar<i></i>OpenJDK 21<i></i><span class="status stopped">Stopped</span></p>
               </div>
             </div>
             <div class="btn-row">
-              <button class="btn primary" id="btn-start-server">Start</button>
+              <button class="btn play" id="btn-start-server">Start</button>
               <button class="btn">Configure</button>
               <button class="btn ghost">Open folder</button>
             </div>
@@ -263,7 +263,7 @@
         <div class="panel list">
           <div class="row">
             <div class="row-main">
-              <div class="thumb">21</div>
+              <div class="thumb t-java">21</div>
               <div>
                 <h3>Eclipse Temurin 21</h3>
                 <p class="meta">21.x<i></i>Auto architecture<i></i><span class="status ready">Installed</span></p>
@@ -327,10 +327,10 @@
 
         <div class="filter-row">
           <div class="chip-group">
-            <button class="chip active">All</button>
-            <button class="chip">Info</button>
-            <button class="chip">Warn</button>
-            <button class="chip">Error</button>
+            <button class="chip active" data-f="all">All</button>
+            <button class="chip" data-f="info">Info</button>
+            <button class="chip" data-f="warn">Warn</button>
+            <button class="chip" data-f="error">Error</button>
           </div>
           <label class="check inline"><input type="checkbox" checked id="auto-scroll" /> Auto-scroll</label>
         </div>
@@ -377,6 +377,18 @@
               <option>Light</option>
             </select>
           </label>
+          <div class="pref"><span>Accent color</span>
+            <div class="swatches" id="set-accent">
+              <button type="button" class="swatch" data-accent="indigo" style="--sw:#5e6ad2" aria-label="Indigo" title="Indigo" aria-pressed="false"></button>
+              <button type="button" class="swatch" data-accent="violet" style="--sw:#7c3aed" aria-label="Violet" title="Violet" aria-pressed="false"></button>
+              <button type="button" class="swatch" data-accent="blue" style="--sw:#2563eb" aria-label="Blue" title="Blue" aria-pressed="false"></button>
+              <button type="button" class="swatch" data-accent="teal" style="--sw:#0f766e" aria-label="Teal" title="Teal" aria-pressed="false"></button>
+              <button type="button" class="swatch" data-accent="green" style="--sw:#15803d" aria-label="Green" title="Green" aria-pressed="false"></button>
+              <button type="button" class="swatch" data-accent="orange" style="--sw:#c2410c" aria-label="Orange" title="Orange" aria-pressed="false"></button>
+              <button type="button" class="swatch" data-accent="pink" style="--sw:#be185d" aria-label="Pink" title="Pink" aria-pressed="false"></button>
+              <button type="button" class="swatch" data-accent="red" style="--sw:#b91c1c" aria-label="Red" title="Red" aria-pressed="false"></button>
+            </div>
+          </div>
           <label class="pref"><span>Minimize to tray</span>
             <select>
               <option>Off</option>
