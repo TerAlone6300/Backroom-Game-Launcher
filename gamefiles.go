@@ -74,12 +74,13 @@ func gameHomeFor(jar string) string {
 	return dir
 }
 
-// gameJvmFlags are added to every game start: the launcher updates the game
-// itself, so the game's own update check is switched off (-Dbackrooms.noUpdate;
-// releases built before that switch existed ignore it), and a jar inside the
-// game folder gets that folder as its user.home.
+// gameJvmFlags are added to every game start. The launcher updates the game and
+// moves its saves itself, so the game's own update check (-Dbackrooms.noUpdate)
+// and its own one-time save move (-Dbackrooms.noMove) are switched off; releases
+// built before those switches existed ignore them. A jar inside the game folder
+// gets that folder as its user.home.
 func gameJvmFlags(home string) []string {
-	flags := []string{"-Dbackrooms.noUpdate=true"}
+	flags := []string{"-Dbackrooms.noUpdate=true", "-Dbackrooms.noMove=true"}
 	if home != "" {
 		flags = append(flags, "-Duser.home="+home)
 	}
@@ -90,7 +91,7 @@ func gameJvmFlags(home string) []string {
 // inherited by any JVM the game starts itself (its --zink restart), so the same
 // flags apply there.
 func gameEnv(home string) []string {
-	opt := "-Dbackrooms.noUpdate=true"
+	opt := "-Dbackrooms.noUpdate=true -Dbackrooms.noMove=true"
 	if home != "" {
 		opt += ` -Duser.home="` + home + `"`
 	}
