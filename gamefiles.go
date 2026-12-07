@@ -10,31 +10,32 @@ import (
 	"strings"
 )
 
-// Game files live in one folder:
+// Windows only: the game lives in one folder,
 //
-//	Windows: %APPDATA%\.backroom\version\
-//	others:  ~/.backroom/version/
+//	%APPDATA%\.backroom\version\
 //
 // Each release is saved there as backrooms-<tag>.jar. The same folder is the
-// game's user.home, so saves end up in version/.backrooms/ (profile.properties
-// and saves/) and are shared by every installed release. The game hardcodes
+// game's user.home, so saves end up in version\.backrooms\ (profile.properties
+// and saves\) and are shared by every installed release. The game hardcodes
 // <user.home>/.backrooms and has no override.
+//
+// Everywhere else nothing changes: the jar stays in the launcher's own
+// game/backrooms.jar, the game keeps ~/.backrooms, and nothing is moved.
 
 const gameDataDir = ".backrooms"
 
+// goos is runtime.GOOS; tests override it.
+var goos = runtime.GOOS
+
 func gameRoot() (string, error) {
-	if runtime.GOOS == "windows" {
-		appData, err := os.UserConfigDir() // %APPDATA%
-		if err != nil {
+	appData := os.Getenv("APPDATA")
+	if appData == "" {
+		var err error
+		if appData, err = os.UserConfigDir(); err != nil {
 			return "", err
 		}
-		return filepath.Join(appData, ".backroom"), nil
 	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(home, ".backroom"), nil
+	return filepath.Join(appData, ".backroom"), nil
 }
 
 func gameDir() (string, error) {
@@ -47,6 +48,13 @@ func gameDir() (string, error) {
 
 // jarPathFor returns where a release's jar is stored.
 func jarPathFor(tag string) (string, error) {
+	if goos != "windows" {
+		dir, err := configDir()
+		if err != nil {
+			return "", err
+		}
+		return filepath.Join(dir, "game", "backrooms.jar"), nil
+	}
 	dir, err := gameDir()
 	if err != nil {
 		return "", err
@@ -67,6 +75,9 @@ func jarPathFor(tag string) (string, error) {
 // folder, or "" for any other jar (old installs, custom paths), which keep using
 // the game's default save location.
 func gameHomeFor(jar string) string {
+	if goos != "windows" {
+		return ""
+	}
 	dir, err := gameDir()
 	if err != nil || filepath.Dir(jar) != dir {
 		return ""
@@ -142,10 +153,13 @@ func installGame(cfg *Config, progress func(int64, int64)) (installResult, error
 	return res, nil
 }
 
-// migrateGameData moves existing saves into the game folder: first from a
+// migrateGameData (Windows only) moves existing saves into the game folder: first from a
 // per-release folder of an earlier launcher build, then the game's default
 // ~/.backrooms. It never overwrites existing data and returns a short note.
 func migrateGameData(prevTag string) string {
+	if goos != "windows" {
+		return ""
+	}
 	dir, err := gameDir()
 	if err != nil {
 		return ""
