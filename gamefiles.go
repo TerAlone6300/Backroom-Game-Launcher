@@ -10,14 +10,15 @@ import (
 	"strings"
 )
 
-// Game files live in <root>/<release tag>/ :
+// Game files live in one folder:
 //
-//	Windows: %APPDATA%\.backroom\<tag>\
-//	others:  ~/.backroom/<tag>/
+//	Windows: %APPDATA%\.backroom\version\
+//	others:  ~/.backroom/version/
 //
-// backrooms.jar sits in that folder, and the folder is also the game's
-// user.home, so its saves end up in <tag>/.backrooms/ (profile.properties and
-// saves/). The game hardcodes <user.home>/.backrooms and has no override.
+// Each release is saved there as backrooms-<tag>.jar. The same folder is the
+// game's user.home, so saves end up in version/.backrooms/ (profile.properties
+// and saves/) and are shared by every installed release. The game hardcodes
+// <user.home>/.backrooms and has no override.
 
 const gameDataDir = ".backrooms"
 
@@ -36,8 +37,17 @@ func gameRoot() (string, error) {
 	return filepath.Join(home, ".backroom"), nil
 }
 
-func versionDir(tag string) (string, error) {
+func gameDir() (string, error) {
 	root, err := gameRoot()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(root, "version"), nil
+}
+
+// jarPathFor returns where a release's jar is stored.
+func jarPathFor(tag string) (string, error) {
+	dir, err := gameDir()
 	if err != nil {
 		return "", err
 	}
@@ -50,19 +60,15 @@ func versionDir(tag string) (string, error) {
 	if safe == "" || safe == "." || safe == ".." {
 		return "", fmt.Errorf("bad release tag %q", tag)
 	}
-	return filepath.Join(root, safe), nil
+	return filepath.Join(dir, "backrooms-"+safe+".jar"), nil
 }
 
 // gameHomeFor returns the folder to use as user.home for a jar inside the game
-// root, or "" for any other jar (old installs, custom paths), which keep using
+// folder, or "" for any other jar (old installs, custom paths), which keep using
 // the game's default save location.
 func gameHomeFor(jar string) string {
-	root, err := gameRoot()
-	if err != nil {
-		return ""
-	}
-	dir := filepath.Dir(jar)
-	if filepath.Dir(dir) != root {
+	dir, err := gameDir()
+	if err != nil || filepath.Dir(jar) != dir {
 		return ""
 	}
 	return dir
@@ -104,11 +110,10 @@ func installGame(cfg *Config, progress func(int64, int64)) (installResult, error
 	if url == "" {
 		return installResult{}, fmt.Errorf("latest release has no Backrooms JAR asset")
 	}
-	dir, err := versionDir(latest.TagName)
+	dest, err := jarPathFor(latest.TagName)
 	if err != nil {
 		return installResult{}, err
 	}
-	dest := filepath.Join(dir, "backrooms.jar")
 	res := installResult{Path: dest, Tag: latest.TagName}
 
 	if st, err := os.Stat(dest); err == nil && !st.IsDir() {
@@ -119,43 +124,40 @@ func installGame(cfg *Config, progress func(int64, int64)) (installResult, error
 		return installResult{}, err
 	}
 	res.Updated = true
-	res.Note = migrateGameData(cfg.JarTag, dir)
+	res.Note = migrateGameData(cfg.JarTag)
 	cfg.JarPath, cfg.JarTag = dest, latest.TagName
 	return res, nil
 }
 
-// migrateGameData fills a new version folder with saves. It copies from the
-// previously installed version when there is one (that version keeps working),
-// otherwise it moves the game's default ~/.backrooms folder. It never
-// overwrites existing data and returns a short note for the user.
-func migrateGameData(prevTag, newDir string) string {
-	dst := filepath.Join(newDir, gameDataDir)
-	if exists(dst) {
-		return ""
-	}
-	if prevTag != "" {
-		if prevDir, err := versionDir(prevTag); err == nil {
-			if src := filepath.Join(prevDir, gameDataDir); exists(src) {
-				if err := copyDir(src, dst); err != nil {
-					_ = os.RemoveAll(dst)
-					return "could not copy saves from " + prevTag + ": " + err.Error()
-				}
-				return "copied saves from " + prevTag
-			}
-		}
-	}
-	home, err := os.UserHomeDir()
+// migrateGameData moves existing saves into the game folder: first from a
+// per-release folder of an earlier launcher build, then the game's default
+// ~/.backrooms. It never overwrites existing data and returns a short note.
+func migrateGameData(prevTag string) string {
+	dir, err := gameDir()
 	if err != nil {
 		return ""
 	}
-	legacy := filepath.Join(home, gameDataDir)
-	if !exists(legacy) {
+	dst := filepath.Join(dir, gameDataDir)
+	if exists(dst) {
 		return ""
 	}
-	if err := moveDir(legacy, dst); err != nil {
-		return "could not move saves from " + legacy + ": " + err.Error()
+	var sources []string
+	if root, err := gameRoot(); err == nil && prevTag != "" {
+		sources = append(sources, filepath.Join(root, prevTag, gameDataDir))
 	}
-	return "moved saves from " + legacy
+	if home, err := os.UserHomeDir(); err == nil {
+		sources = append(sources, filepath.Join(home, gameDataDir))
+	}
+	for _, src := range sources {
+		if !exists(src) {
+			continue
+		}
+		if err := moveDir(src, dst); err != nil {
+			return "could not move saves from " + src + ": " + err.Error()
+		}
+		return "moved saves from " + src
+	}
+	return ""
 }
 
 func exists(p string) bool {
