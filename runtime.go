@@ -19,16 +19,64 @@ import (
 
 var launcherHTTPClient = &http.Client{Timeout: 30 * time.Minute}
 
+// minJavaMajor is the oldest Java the launcher will accept.
+const minJavaMajor = 21
+
+// detectJava returns a usable Java binary, trying in order: the saved path,
+// $JAVA_HOME, then PATH. Candidates older than minJavaMajor are skipped.
 func detectJava(explicit string) (string, bool) {
+	var candidates []string
 	if explicit != "" {
-		if st, err := os.Stat(explicit); err == nil && !st.IsDir() {
-			return explicit, true
+		candidates = append(candidates, explicit)
+	}
+	if home := os.Getenv("JAVA_HOME"); home != "" {
+		bin := "java"
+		if runtime.GOOS == "windows" {
+			bin = "java.exe"
 		}
+		candidates = append(candidates, filepath.Join(home, "bin", bin))
 	}
 	if p, err := exec.LookPath("java"); err == nil {
-		return p, true
+		candidates = append(candidates, p)
+	}
+	for _, c := range candidates {
+		if st, err := os.Stat(c); err != nil || st.IsDir() {
+			continue
+		}
+		if javaMajor(c) >= minJavaMajor {
+			return c, true
+		}
 	}
 	return "", false
+}
+
+// javaMajor returns the major version of a Java binary (8 for "1.8.0_x"), or 0.
+func javaMajor(bin string) int {
+	return parseJavaMajor(javaVersion(bin))
+}
+
+func parseJavaMajor(line string) int {
+	start := strings.IndexByte(line, '"')
+	if start < 0 {
+		return 0
+	}
+	rest := line[start+1:]
+	end := strings.IndexByte(rest, '"')
+	if end < 0 {
+		return 0
+	}
+	parts := strings.FieldsFunc(rest[:end], func(r rune) bool { return r < '0' || r > '9' })
+	if len(parts) == 0 {
+		return 0
+	}
+	n := 0
+	if parts[0] == "1" && len(parts) > 1 {
+		parts = parts[1:]
+	}
+	for _, ch := range parts[0] {
+		n = n*10 + int(ch-'0')
+	}
+	return n
 }
 
 func javaVersion(bin string) string {

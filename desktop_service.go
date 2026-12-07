@@ -251,6 +251,12 @@ func (s *LauncherHTTPService) install(w http.ResponseWriter, r *http.Request) {
 		writeError(w, fmt.Errorf("method not allowed"), http.StatusMethodNotAllowed)
 		return
 	}
+	if cfg, err := loadConfig(); err == nil {
+		if java, ok := detectJava(cfg.JavaPath); ok {
+			writeJSON(w, map[string]string{"java": java, "version": javaVersion(java)})
+			return
+		}
+	}
 	dir, err := configDir()
 	if err != nil {
 		writeError(w, err, http.StatusInternalServerError)

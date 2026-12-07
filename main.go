@@ -268,6 +268,10 @@ func doServer(cfg *Config) error {
 }
 
 func doSetup(cfg *Config) error {
+	if java, ok := detectJava(cfg.JavaPath); ok {
+		fmt.Printf("  %s%s%s %salready installed, skipping download%s\n", cGreen, javaVersion(java), cReset, cDim, cReset)
+		return nil
+	}
 	dir, err := configDir()
 	if err != nil {
 		return err
