@@ -133,9 +133,7 @@ func (s *LauncherHTTPService) start(w http.ResponseWriter, r *http.Request) {
 	args := []string{"-Xms256M", fmt.Sprintf("-Xmx%dM", cfg.MemoryMB)}
 	args = append(args, cfg.JvmArgs...)
 	home := gameHomeFor(jar)
-	if home != "" {
-		args = append(args, "-Duser.home="+home)
-	}
+	args = append(args, gameJvmFlags(home)...)
 	args = append(args, "-jar", jar)
 	if input.Mode == "server" {
 		args = append(args, "server", fmt.Sprint(cfg.ServerPort))

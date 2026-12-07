@@ -74,14 +74,26 @@ func gameHomeFor(jar string) string {
 	return dir
 }
 
-// gameEnv returns the environment for the game process. JAVA_TOOL_OPTIONS is
-// inherited by any JVM the game starts itself, so the game's own updater
-// restarts into the same save folder.
-func gameEnv(home string) []string {
-	if home == "" {
-		return nil
+// gameJvmFlags are added to every game start: the launcher updates the game
+// itself, so the game's own update check is switched off (-Dbackrooms.noUpdate;
+// releases built before that switch existed ignore it), and a jar inside the
+// game folder gets that folder as its user.home.
+func gameJvmFlags(home string) []string {
+	flags := []string{"-Dbackrooms.noUpdate=true"}
+	if home != "" {
+		flags = append(flags, "-Duser.home="+home)
 	}
-	opt := `-Duser.home="` + home + `"`
+	return flags
+}
+
+// gameEnv returns the environment for the game process. JAVA_TOOL_OPTIONS is
+// inherited by any JVM the game starts itself (its --zink restart), so the same
+// flags apply there.
+func gameEnv(home string) []string {
+	opt := "-Dbackrooms.noUpdate=true"
+	if home != "" {
+		opt += ` -Duser.home="` + home + `"`
+	}
 	if cur := strings.TrimSpace(os.Getenv("JAVA_TOOL_OPTIONS")); cur != "" {
 		opt = cur + " " + opt
 	}

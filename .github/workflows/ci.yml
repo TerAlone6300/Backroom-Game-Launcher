@@ -70,7 +70,11 @@ jobs:
           fi
           target="$(go env GOOS)-$(go env GOARCH)"
           output="dist/Backroom-Game-Launcher-${target}${extension}"
-          go build -trimpath -ldflags="-s -w" -o "$output" .
+          version="dev"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="$GITHUB_REF_NAME"
+          fi
+          go build -trimpath -ldflags="-s -w -X main.version=${version}" -o "$output" .
           echo "Built: $output"
 
       - name: Upload build artifact

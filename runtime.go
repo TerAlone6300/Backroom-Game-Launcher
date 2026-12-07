@@ -260,9 +260,7 @@ func launchGame(javaBin, jar string, cfg Config, logPath string, server bool) er
 		args = append(args, a)
 	}
 	home := gameHomeFor(jar)
-	if home != "" {
-		args = append(args, "-Duser.home="+home)
-	}
+	args = append(args, gameJvmFlags(home)...)
 	args = append(args, "-jar", jar)
 	if server {
 		args = append(args, "server", fmt.Sprintf("%d", cfg.ServerPort))

@@ -58,6 +58,7 @@ func main() {
 }
 
 func runDesktop() {
+	startSelfUpdate()
 	assets, err := fs.Sub(desktopAssets, "ui")
 	if err != nil {
 		log.Printf("load embedded UI: %v", err)
