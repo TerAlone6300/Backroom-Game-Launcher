@@ -26,7 +26,7 @@
       $("#set-max-mem").value = String(state.memory);
       $("#sb-java").textContent = s.javaAvailable ? s.javaVersion : "Not installed";
       $("#ov-runtime-name").textContent = s.javaAvailable ? s.javaVersion : "Not installed";
-      $("#sb-ready").textContent = s.jarAvailable ? "Game ready" : "Download required";
+      $("#sb-ready").textContent = s.jarAvailable ? "Ready" : "Download required";
       if (s.running) setProcess("running");
     } catch (error) { log("ERROR", error.message); }
   }
@@ -51,10 +51,10 @@
   function setProcess(status) {
     state.process = status;
     const map = {
-      stopped: { text: "● STOPPED", cls: "status stopped" },
-      starting: { text: "● STARTING", cls: "status running" },
-      running: { text: "● RUNNING", cls: "status running" },
-      crashed: { text: "● CRASHED", cls: "status error" },
+      stopped: { text: "Stopped", cls: "status stopped" },
+      starting: { text: "Starting", cls: "status running" },
+      running: { text: "Running", cls: "status running" },
+      crashed: { text: "Crashed", cls: "status error" },
     };
     const s = map[status] || map.stopped;
     const el = $("#console-state");
@@ -182,6 +182,105 @@
       $$(".chip").forEach((c) => c.classList.remove("active"));
       chip.classList.add("active");
     });
+  });
+
+
+  // Theme: System follows the OS; Dark/Light are explicit.
+  const themeSel = $("#set-theme");
+  const media = window.matchMedia("(prefers-color-scheme: light)");
+  function applyTheme(choice) {
+    const resolved = choice === "System" ? (media.matches ? "light" : "dark") : choice.toLowerCase();
+    document.documentElement.dataset.theme = resolved;
+  }
+  const savedTheme = localStorage.getItem("theme") || "System";
+  themeSel.value = savedTheme;
+  applyTheme(savedTheme);
+  themeSel.addEventListener("change", () => {
+    localStorage.setItem("theme", themeSel.value);
+    applyTheme(themeSel.value);
+  });
+  media.addEventListener("change", () => {
+    if (themeSel.value === "System") applyTheme("System");
+  });
+
+  // Command menu (Ctrl/Cmd+K) and number-key navigation
+  const viewOrder = ["overview", "game", "server", "downloads", "runtime", "console", "settings"];
+  const viewNames = ["Overview", "Games", "Servers", "Downloads", "Java", "Console", "Settings"];
+  const commands = [
+    ...viewOrder.map((v, i) => ({ label: `Go to ${viewNames[i]}`, hint: String(i + 1), run: () => showView(v) })),
+    { label: "Launch game", run: () => $("#btn-launch-game").click() },
+    { label: "Start server", run: () => $("#btn-start-server").click() },
+    { label: "Terminate process", run: () => $("#btn-terminate").click() },
+    { label: "Clear console", run: () => $("#btn-clear-log").click() },
+    { label: "Download game JAR", run: () => { showView("downloads"); $("#btn-download").click(); } },
+    { label: "Install Java", run: () => $("#btn-install-runtime").click() },
+  ];
+  const palette = $("#palette");
+  const pInput = $("#palette-input");
+  const pList = $("#palette-list");
+  let pMatches = [];
+  let pSel = 0;
+
+  function renderPalette() {
+    const q = pInput.value.trim().toLowerCase();
+    pMatches = commands.filter((c) => c.label.toLowerCase().includes(q));
+    pSel = Math.min(pSel, Math.max(pMatches.length - 1, 0));
+    pList.innerHTML = "";
+    if (!pMatches.length) {
+      const li = document.createElement("li");
+      li.className = "none";
+      li.textContent = "No matching commands";
+      pList.append(li);
+      return;
+    }
+    pMatches.forEach((c, i) => {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option");
+      if (i === pSel) li.className = "sel";
+      li.innerHTML = `<span></span><kbd></kbd>`;
+      li.firstChild.textContent = c.label;
+      li.lastChild.textContent = c.hint || "";
+      li.addEventListener("click", () => runPalette(i));
+      pList.append(li);
+    });
+  }
+  function openPalette() {
+    pInput.value = "";
+    pSel = 0;
+    palette.hidden = false;
+    renderPalette();
+    pInput.focus();
+  }
+  function closePalette() { palette.hidden = true; }
+  function runPalette(i) {
+    const c = pMatches[i];
+    closePalette();
+    if (c) c.run();
+  }
+  pInput.addEventListener("input", () => { pSel = 0; renderPalette(); });
+  pInput.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); pSel = Math.min(pSel + 1, pMatches.length - 1); renderPalette(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); pSel = Math.max(pSel - 1, 0); renderPalette(); }
+    else if (e.key === "Enter") { e.preventDefault(); runPalette(pSel); }
+  });
+  palette.addEventListener("click", (e) => { if (e.target === palette) closePalette(); });
+  $("#btn-palette").addEventListener("click", openPalette);
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      palette.hidden ? openPalette() : closePalette();
+      return;
+    }
+    if (e.key === "Escape") {
+      if (!palette.hidden) closePalette();
+      else $$(".modal").forEach((m) => { m.hidden = true; });
+      return;
+    }
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-7]$/.test(e.key)) {
+      showView(viewOrder[Number(e.key) - 1]);
+    }
   });
 
   log("INFO", "Launcher initialized");
