@@ -13,6 +13,7 @@ type Config struct {
 	JvmArgs    []string `json:"jvmArgs"`
 	JavaPath   string   `json:"javaPath"`
 	JarPath    string   `json:"jarPath"`
+	JarTag     string   `json:"jarTag"`
 	ServerPort int      `json:"serverPort"`
 	Repo       string   `json:"repo"`
 	Host       string   `json:"host"`

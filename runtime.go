@@ -250,25 +250,6 @@ func resolveJar(cfg Config, dir string) (string, error) {
 	return "", fmt.Errorf("no jar")
 }
 
-func downloadLatestJar(cfg Config, dir string, progress func(int64, int64)) (string, string, error) {
-	rels, err := listJarReleases(cfg.Repo)
-	if err != nil {
-		return "", "", err
-	}
-	if len(rels) == 0 {
-		return "", "", fmt.Errorf("no jar releases")
-	}
-	url := jarAssetURL(rels[0])
-	if url == "" {
-		return "", "", fmt.Errorf("latest release has no Backrooms JAR asset")
-	}
-	dest := filepath.Join(dir, "game", "backrooms.jar")
-	if err := downloadFile(url, dest, progress); err != nil {
-		return "", "", err
-	}
-	return dest, rels[0].TagName, nil
-}
-
 func launchGame(javaBin, jar string, cfg Config, logPath string, server bool) error {
 	args := []string{"-Xms256M", fmt.Sprintf("-Xmx%dM", cfg.MemoryMB)}
 	for _, a := range cfg.JvmArgs {
@@ -278,6 +259,10 @@ func launchGame(javaBin, jar string, cfg Config, logPath string, server bool) er
 		}
 		args = append(args, a)
 	}
+	home := gameHomeFor(jar)
+	if home != "" {
+		args = append(args, "-Duser.home="+home)
+	}
 	args = append(args, "-jar", jar)
 	if server {
 		args = append(args, "server", fmt.Sprintf("%d", cfg.ServerPort))
@@ -286,6 +271,7 @@ func launchGame(javaBin, jar string, cfg Config, logPath string, server bool) er
 	}
 	cmd := exec.Command(javaBin, args...)
 	cmd.Dir = filepath.Dir(jar)
+	cmd.Env = gameEnv(home)
 	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 	if err != nil {
 		return err

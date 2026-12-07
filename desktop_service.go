@@ -132,6 +132,10 @@ func (s *LauncherHTTPService) start(w http.ResponseWriter, r *http.Request) {
 	}
 	args := []string{"-Xms256M", fmt.Sprintf("-Xmx%dM", cfg.MemoryMB)}
 	args = append(args, cfg.JvmArgs...)
+	home := gameHomeFor(jar)
+	if home != "" {
+		args = append(args, "-Duser.home="+home)
+	}
 	args = append(args, "-jar", jar)
 	if input.Mode == "server" {
 		args = append(args, "server", fmt.Sprint(cfg.ServerPort))
@@ -140,6 +144,7 @@ func (s *LauncherHTTPService) start(w http.ResponseWriter, r *http.Request) {
 	}
 	cmd := exec.Command(java, args...)
 	cmd.Dir = filepath.Dir(jar)
+	cmd.Env = gameEnv(home)
 	logPath := filepath.Join(dir, "logs", "latest.log")
 	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
@@ -228,22 +233,16 @@ func (s *LauncherHTTPService) download(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err, http.StatusInternalServerError)
 		return
 	}
-	dir, err := configDir()
-	if err != nil {
-		writeError(w, err, http.StatusInternalServerError)
-		return
-	}
-	path, tag, err := downloadLatestJar(cfg, dir, nil)
+	res, err := installGame(&cfg, nil)
 	if err != nil {
 		writeError(w, err, http.StatusBadGateway)
 		return
 	}
-	cfg.JarPath = path
 	if err := saveConfig(cfg); err != nil {
 		writeError(w, err, http.StatusInternalServerError)
 		return
 	}
-	writeJSON(w, map[string]string{"path": path, "tag": tag})
+	writeJSON(w, map[string]any{"path": res.Path, "tag": res.Tag, "updated": res.Updated, "note": res.Note})
 }
 
 func (s *LauncherHTTPService) install(w http.ResponseWriter, r *http.Request) {

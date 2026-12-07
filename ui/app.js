@@ -145,13 +145,18 @@
     active.hidden = false;
     empty.hidden = true;
     $("#dl-file").textContent = "Backrooms JAR";
-    log("INFO", "Downloading the latest official Backrooms release...");
+    log("INFO", "Checking for the latest official Backrooms release...");
     try {
       const result = await api("download", "POST", {});
-      const li = document.createElement("li");
-      li.textContent = `${result.tag} · ${result.path}`;
-      $("#dl-history").prepend(li);
-      log("INFO", `Download completed: ${result.tag}`);
+      if (result.updated) {
+        const li = document.createElement("li");
+        li.textContent = `${result.tag} · ${result.path}`;
+        $("#dl-history").prepend(li);
+        log("INFO", `Installed ${result.tag}`);
+      } else {
+        log("INFO", `Already up to date (${result.tag})`);
+      }
+      if (result.note) log("INFO", result.note);
     } catch (error) { log("ERROR", error.message); }
     finally { active.hidden = true; empty.hidden = false; await refreshStatus(); }
   });

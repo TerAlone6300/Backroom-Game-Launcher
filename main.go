@@ -292,12 +292,8 @@ func doSetup(cfg *Config) error {
 }
 
 func doDownload(cfg *Config) error {
-	dir, err := configDir()
-	if err != nil {
-		return err
-	}
-	fmt.Printf("  %sfetching latest jar from GitHub…%s\n", cDim, cReset)
-	path, tag, err := downloadLatestJar(*cfg, dir, func(w, total int64) {
+	fmt.Printf("  %schecking latest release on GitHub…%s\n", cDim, cReset)
+	res, err := installGame(cfg, func(w, total int64) {
 		if total > 0 {
 			fmt.Printf("\r  %d%%", w*100/total)
 		}
@@ -306,8 +302,14 @@ func doDownload(cfg *Config) error {
 	if err != nil {
 		return err
 	}
-	cfg.JarPath = path
-	fmt.Printf("  %s%s → %s%s\n", cGreen, tag, path, cReset)
+	if res.Updated {
+		fmt.Printf("  %s%s → %s%s\n", cGreen, res.Tag, res.Path, cReset)
+	} else {
+		fmt.Printf("  %s%s already installed, nothing to download%s\n", cGreen, res.Tag, cReset)
+	}
+	if res.Note != "" {
+		fmt.Printf("  %s%s%s\n", cDim, res.Note, cReset)
+	}
 	return saveConfig(*cfg)
 }
 
