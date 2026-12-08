@@ -10,8 +10,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 //go:embed ui
@@ -64,24 +62,7 @@ func runDesktop() {
 		log.Printf("load embedded UI: %v", err)
 		return
 	}
-	api := NewLauncherHTTPService()
-	app := application.New(application.Options{
-		Name: "Backrooms Game Launcher",
-		Assets: application.AssetOptions{
-			Handler: application.BundledAssetFileServer(assets),
-		},
-		Services: []application.Service{
-			application.NewService(api, application.ServiceOptions{Route: "/api"}),
-		},
-	})
-	_ = app.NewWebviewWindowWithOptions(application.WebviewWindowOptions{
-		Title:  "Backrooms Game Launcher",
-		Width:  1180,
-		Height: 780,
-	})
-	if err := app.Run(); err != nil {
-		log.Printf("launcher stopped: %v", err)
-	}
+	runWindow(assets, NewLauncherHTTPService())
 }
 
 func runCmd(cfg *Config, args []string) error {
