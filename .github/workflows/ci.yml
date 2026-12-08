@@ -22,44 +22,86 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Linux
+          - name: Linux amd64
             os: ubuntu-24.04
-          - name: Windows
+            mode: native
+            goos: linux
+            goarch: amd64
+            cgo: "1"
+          - name: Linux arm64
+            os: ubuntu-24.04-arm
+            mode: native
+            goos: linux
+            goarch: arm64
+            cgo: "1"
+          - name: Linux x86
+            os: ubuntu-24.04
+            mode: docker-386
+            goos: linux
+            goarch: "386"
+          - name: Linux arm
+            os: ubuntu-24.04
+            mode: docker-arm
+            goos: linux
+            goarch: arm
+          - name: Windows amd64
             os: windows-latest
+            mode: native
+            goos: windows
+            goarch: amd64
+            cgo: "1"
+          - name: Windows x86
+            os: windows-latest
+            mode: native
+            goos: windows
+            goarch: "386"
+            cgo: "0"
 
     runs-on: ${{ matrix.os }}
+
+    env:
+      GOOS: ${{ matrix.goos }}
+      GOARCH: ${{ matrix.goarch }}
+      CGO_ENABLED: ${{ matrix.cgo }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # ---- native builds: amd64/arm64 Linux, amd64/x86 Windows ----
       - name: Set up Go 1.26
+        if: matrix.mode == 'native'
         uses: actions/setup-go@v5
         with:
           go-version: "1.26.x"
           cache: true
 
       - name: Install Linux desktop dependencies
-        if: runner.os == 'Linux'
+        if: matrix.mode == 'native' && runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
 
       - name: Verify toolchain
+        if: matrix.mode == 'native'
         run: |
           go version
           go env GOOS GOARCH CGO_ENABLED
 
       - name: Download Go modules
+        if: matrix.mode == 'native'
         run: go mod download
 
       - name: Run tests
+        if: matrix.mode == 'native'
         run: go test ./...
 
       - name: Run static checks
+        if: matrix.mode == 'native'
         run: go vet ./...
 
       - name: Build launcher
+        if: matrix.mode == 'native'
         shell: bash
         run: |
           set -euo pipefail
@@ -77,10 +119,51 @@ jobs:
           go build -trimpath -ldflags="-s -w -X main.version=${version}" -o "$output" .
           echo "Built: $output"
 
+      # ---- Linux x86 (32-bit): Debian i386 runs natively on the x64 runner ----
+      - name: Build and test in Debian i386 container
+        if: matrix.mode == 'docker-386'
+        run: |
+          docker run --rm --platform linux/386 \
+            -e GITHUB_REF -e GITHUB_REF_NAME \
+            -v "$PWD:/src" -w /src golang:1.26-bookworm bash -euxo pipefail -c '
+              apt-get update
+              apt-get install -y build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
+              go version
+              go env GOOS GOARCH CGO_ENABLED
+              go test ./...
+              go vet ./...
+              mkdir -p dist
+              version=dev
+              if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="$GITHUB_REF_NAME"; fi
+              go build -trimpath -ldflags="-s -w -X main.version=${version}" -o dist/Backroom-Game-Launcher-linux-386 .
+            '
+
+      # ---- Linux arm (32-bit): cross-compiled against Debian armhf libraries ----
+      - name: Cross-build in Debian container (armhf)
+        if: matrix.mode == 'docker-arm'
+        run: |
+          docker run --rm \
+            -e GITHUB_REF -e GITHUB_REF_NAME \
+            -v "$PWD:/src" -w /src golang:1.26-bookworm bash -euxo pipefail -c '
+              dpkg --add-architecture armhf
+              apt-get update
+              apt-get install -y build-essential pkg-config gcc-arm-linux-gnueabihf \
+                libgtk-3-dev:armhf libwebkit2gtk-4.1-dev:armhf
+              export GOOS=linux GOARCH=arm GOARM=7 CGO_ENABLED=1
+              export CC=arm-linux-gnueabihf-gcc
+              export PKG_CONFIG_LIBDIR=/usr/lib/arm-linux-gnueabihf/pkgconfig:/usr/share/pkgconfig
+              go version
+              go vet ./...
+              mkdir -p dist
+              version=dev
+              if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version="$GITHUB_REF_NAME"; fi
+              go build -trimpath -ldflags="-s -w -X main.version=${version}" -o dist/Backroom-Game-Launcher-linux-arm .
+            '
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: launcher-${{ runner.os }}-${{ runner.arch }}
+          name: launcher-${{ matrix.goos }}-${{ matrix.goarch }}
           path: dist/*
           if-no-files-found: error
           retention-days: 14

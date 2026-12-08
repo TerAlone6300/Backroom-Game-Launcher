@@ -115,28 +115,43 @@ func temurinFeature() (int, error) {
 
 func installJRE(dest string, progress func(int64, int64)) (string, error) {
 	osName := map[string]string{"windows": "windows", "darwin": "mac", "linux": "linux"}[runtime.GOOS]
-	arch := map[string]string{"amd64": "x64", "arm64": "aarch64"}[runtime.GOARCH]
+	arch := map[string]string{
+		"windows/amd64": "x64", "windows/386": "x32",
+		"linux/amd64": "x64", "linux/arm64": "aarch64", "linux/arm": "arm",
+		"darwin/amd64": "x64", "darwin/arm64": "aarch64",
+	}[runtime.GOOS+"/"+runtime.GOARCH]
 	if osName == "" || arch == "" {
-		return "", fmt.Errorf("unsupported platform %s/%s", runtime.GOOS, runtime.GOARCH)
+		return "", fmt.Errorf("Eclipse Temurin has no Java build for %s/%s: install Java %d or newer yourself and set JAVA_HOME", runtime.GOOS, runtime.GOARCH, minJavaMajor)
 	}
 	feature, err := temurinFeature()
 	if err != nil {
 		return "", err
 	}
+	// Some platforms only have the older LTS (32-bit Windows is being phased out), so fall back to the minimum.
+	features := []int{feature}
+	if feature > minJavaMajor {
+		features = append(features, minJavaMajor)
+	}
 	ext := ".tar.gz"
 	if runtime.GOOS == "windows" {
 		ext = ".zip"
 	}
-	url := fmt.Sprintf(
-		"https://api.adoptium.net/v3/binary/latest/%d/ga/%s/%s/jre/hotspot/normal/eclipse?project=jdk",
-		feature, osName, arch,
-	)
 	if err := os.MkdirAll(dest, 0o755); err != nil {
 		return "", err
 	}
 	archive := filepath.Join(dest, "jre"+ext)
-	if err := downloadFile(url, archive, progress); err != nil {
-		return "", err
+	var dlErr error
+	for _, f := range features {
+		url := fmt.Sprintf(
+			"https://api.adoptium.net/v3/binary/latest/%d/ga/%s/%s/jre/hotspot/normal/eclipse?project=jdk",
+			f, osName, arch,
+		)
+		if dlErr = downloadFile(url, archive, progress); dlErr == nil {
+			break
+		}
+	}
+	if dlErr != nil {
+		return "", fmt.Errorf("no Temurin JRE for %s/%s (%v): install Java %d or newer yourself and set JAVA_HOME", runtime.GOOS, runtime.GOARCH, dlErr, minJavaMajor)
 	}
 	extractDir := filepath.Join(dest, "jdk")
 	_ = os.RemoveAll(extractDir)
