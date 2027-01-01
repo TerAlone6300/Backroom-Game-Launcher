@@ -12,7 +12,12 @@ import (
 // runWindow opens the native Wails window (WebView2 on Windows, WebKitGTK on
 // Linux). Builds for platforms Wails cannot target use -tags webui instead.
 func runWindow(assets fs.FS, api *LauncherHTTPService) {
+	icon, err := fs.ReadFile(assets, "logo.png")
+	if err != nil {
+		log.Printf("load app icon: %v", err)
+	}
 	app := application.New(application.Options{
+		Icon: icon,
 		Assets: application.AssetOptions{
 			Handler: application.BundledAssetFileServer(assets),
 		},

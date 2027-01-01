@@ -646,6 +646,12 @@ kbd, .nav-key {
   place-items: center;
   margin-bottom: 0.35rem;
 }
+.brand-logo {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
 .brand-ico {
   width: 20px;
   height: 20px;
