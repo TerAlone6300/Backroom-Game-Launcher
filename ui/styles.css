@@ -963,6 +963,23 @@ kbd, .nav-key {
 
 .statusbar { display: none; }
 
+.status-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.play-cta:disabled { cursor: progress; filter: saturate(0.6); }
+
+/* The home cards and pills are drawn for dark; restate their colors for light. */
+:root[data-theme="light"] {
+  --br-panel: #f6f6f7;
+  --br-line: #e5e5e8;
+}
+:root[data-theme="light"] :is(.status-pill, .user-pill, .lan-btn) {
+  background: var(--br-panel);
+  border-color: var(--br-line);
+  color: var(--text);
+}
+:root[data-theme="light"] :is(.user-text, .home-card-link, .commit-meta, .commit-msg, .lan-copy) {
+  color: var(--text-2);
+}
+
 @media (max-width: 760px) {
   .app { grid-template-columns: 1fr; }
   .sidebar {

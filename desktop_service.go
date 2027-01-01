@@ -86,7 +86,7 @@ func (s *LauncherHTTPService) status(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{
 		"java": java, "javaVersion": javaVersion(java), "javaAvailable": javaOK,
 		"jar": jar, "jarAvailable": jarErr == nil, "memoryMB": cfg.MemoryMB,
-		"serverPort": cfg.ServerPort, "language": cfg.Language, "running": running,
+		"version": version, "serverPort": cfg.ServerPort, "language": cfg.Language, "running": running,
 	})
 }
 

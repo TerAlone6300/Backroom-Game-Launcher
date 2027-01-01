@@ -53,11 +53,8 @@
       <h1 class="app-title">Backrooms Game Launcher</h1>
       <div class="top-right">
         <div class="status-pill">
-          <span class="dot online"></span>
-          <span>Server Online</span>
-          <span class="status-div"></span>
-          <svg class="ico"><use href="#i-users"/></svg>
-          <span>0 Online</span>
+          <span class="dot" id="pill-dot"></span>
+          <span id="pill-text">Checking…</span>
         </div>
         <div class="user-pill">
           <span class="avatar" aria-hidden="true"></span>
@@ -76,9 +73,9 @@
           <button class="play-cta" type="button" id="btn-launch-game">
             <span class="play-cta-row">
               <svg class="play-ico"><use href="#i-play"/></svg>
-              PLAY GAME
+              <span id="cta-label">PLAY GAME</span>
             </span>
-            <span class="play-cta-sub">Ready to Launch • v<span id="ov-version">1.0.0</span></span>
+            <span class="play-cta-sub" id="cta-sub">Checking…</span>
           </button>
           <span id="ov-name" hidden>Backroom</span>
           <span class="status ready" id="ov-status" hidden>Ready</span>
@@ -95,9 +92,9 @@
               <h2>Latest Commit</h2>
               <a class="home-card-link" href="https://github.com/TerAlone6300/Backroom-Game-Launcher" target="_blank" rel="noreferrer">View on GitHub ↗</a>
             </div>
-            <p class="commit-title">Update language files (vi_VN)</p>
-            <p class="commit-meta">abdba7c • 2 days ago</p>
-            <p class="commit-msg">Add more Vietnamese translations and fix typos.</p>
+            <p class="commit-title" id="commit-title">Loading…</p>
+            <p class="commit-meta" id="commit-meta"></p>
+            <p class="commit-msg" id="commit-msg" hidden></p>
           </article>
           <article class="home-card lan-card">
             <div>

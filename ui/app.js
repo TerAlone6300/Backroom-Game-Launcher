@@ -16,6 +16,10 @@
     process: "stopped", // stopped | running | starting
     mode: "game", // game | server
     memory: 2048,
+    savedMemory: null,
+    javaAvailable: true,
+    jarAvailable: true,
+    busy: false,
   };
 
   async function refreshStatus() {
@@ -23,12 +27,75 @@
       const s = await api("status");
       state.memory = s.memoryMB || state.memory;
       $("#ov-memory").textContent = String(state.memory);
-      $("#set-max-mem").value = String(state.memory);
+      // Only overwrite the field when the saved value changes, so polling keeps user edits.
+      if (state.savedMemory !== state.memory) {
+        state.savedMemory = state.memory;
+        $("#set-max-mem").value = String(state.memory);
+      }
       $("#sb-java").textContent = s.javaAvailable ? s.javaVersion : "Not installed";
       $("#ov-runtime-name").textContent = s.javaAvailable ? s.javaVersion : "Not installed";
       $("#sb-ready").textContent = s.jarAvailable ? "Ready" : "Download required";
+      state.javaAvailable = s.javaAvailable;
+      state.jarAvailable = s.jarAvailable;
+      if (s.version) $(".side-version").textContent = s.version;
       if (s.running) setProcess("running");
+      else if (state.process === "running") setProcess("stopped");
+      renderHome();
     } catch (error) { log("ERROR", error.message); }
+  }
+
+  function renderHome() {
+    const running = state.process === "running";
+    const missing = !state.jarAvailable || !state.javaAvailable;
+    $("#cta-label").textContent = running ? "RUNNING" : missing ? "INSTALL & PLAY" : "PLAY GAME";
+    $("#cta-sub").textContent = state.busy ? "Working…"
+      : running ? "Click to open the console"
+      : !state.javaAvailable ? "Java and game files needed"
+      : !state.jarAvailable ? "Game download needed"
+      : "Ready to launch";
+    $("#btn-launch-game").disabled = state.busy;
+    $("#pill-dot").classList.toggle("online", running);
+    $("#pill-text").textContent = running ? "Process running" : "Not running";
+  }
+
+  async function playFromHome() {
+    if (state.process === "running") return showView("console");
+    if (state.busy) return;
+    state.busy = true;
+    renderHome();
+    try {
+      if (!state.javaAvailable) {
+        log("INFO", "Installing Java...");
+        await api("install", "POST", {});
+      }
+      if (!state.jarAvailable) {
+        log("INFO", "Downloading the game...");
+        await api("download", "POST", {});
+      }
+      await refreshStatus();
+      await launch("game");
+    } catch (error) { log("ERROR", error.message); }
+    finally {
+      state.busy = false;
+      renderHome();
+    }
+  }
+
+  async function loadLatestCommit() {
+    try {
+      const response = await fetch("https://api.github.com/repos/TerAlone6300/Backroom-Game-Launcher/commits?per_page=1");
+      if (!response.ok) throw new Error(`GitHub ${response.status}`);
+      const [latest] = await response.json();
+      const [title, ...body] = latest.commit.message.split("\n");
+      const days = Math.floor((Date.now() - new Date(latest.commit.author.date)) / 86400000);
+      $("#commit-title").textContent = title;
+      $("#commit-meta").textContent = `${latest.sha.slice(0, 7)} • ${days < 1 ? "today" : days === 1 ? "1 day ago" : `${days} days ago`}`;
+      const text = body.join(" ").trim();
+      $("#commit-msg").textContent = text;
+      $("#commit-msg").hidden = !text;
+    } catch (error) {
+      $("#commit-title").textContent = "Couldn't load the latest commit";
+    }
   }
 
   function now() {
@@ -136,7 +203,7 @@
     }
   }
 
-  $("#btn-launch-game")?.addEventListener("click", () => launch("game"));
+  $("#btn-launch-game")?.addEventListener("click", playFromHome);
   $$(".btn-play-game").forEach((b) => b.addEventListener("click", () => launch("game")));
   $("#btn-start-server")?.addEventListener("click", () => launch("server"));
 
@@ -332,6 +399,7 @@
   });
 
   log("INFO", "Launcher initialized");
+  loadLatestCommit();
   refreshStatus();
   setInterval(async () => {
     try {
