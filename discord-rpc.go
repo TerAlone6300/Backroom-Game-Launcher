@@ -15,7 +15,7 @@ import (
 // DiscordClientID is the Application ID from https://discord.com/developers/applications
 // Create an app → OAuth2/General → copy Application ID.
 // BACKROOMS_DISCORD_CLIENT_ID is preferred; the old variable remains supported.
-var DiscordClientID = envOr("BACKROOMS_DISCORD_CLIENT_ID", envOr("LIMINAL_DISCORD_CLIENT_ID", "0"))
+var DiscordClientID = "1579026260422696990"
 
 const (
 	rpcOpcodeHandshake = 0
