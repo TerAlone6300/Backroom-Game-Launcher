@@ -15,26 +15,45 @@
   const state = {
     process: "stopped", // stopped | running | starting
     mode: "game", // game | server
-    memory: 2048,
-    savedMemory: null,
+    saved: {},
     javaAvailable: true,
     jarAvailable: true,
     busy: false,
   };
 
+  // Only overwrite a field when the saved value changes, so polling keeps user edits.
+  function fill(selector, value) {
+    const text = String(value ?? "");
+    if (state.saved[selector] === text) return;
+    state.saved[selector] = text;
+    $(selector).value = text;
+  }
+
+  async function save(body) {
+    try {
+      await api("settings", "PUT", body);
+      state.saved = {};
+      await refreshStatus();
+      log("INFO", "Settings saved");
+      return true;
+    } catch (error) { log("ERROR", error.message); return false; }
+  }
+
   async function refreshStatus() {
     try {
       const s = await api("status");
-      state.memory = s.memoryMB || state.memory;
-      $("#ov-memory").textContent = String(state.memory);
-      // Only overwrite the field when the saved value changes, so polling keeps user edits.
-      if (state.savedMemory !== state.memory) {
-        state.savedMemory = state.memory;
-        $("#set-max-mem").value = String(state.memory);
-      }
-      $("#sb-java").textContent = s.javaAvailable ? s.javaVersion : "Not installed";
-      $("#ov-runtime-name").textContent = s.javaAvailable ? s.javaVersion : "Not installed";
-      $("#sb-ready").textContent = s.jarAvailable ? "Ready" : "Download required";
+      fill("#set-max-mem", s.memoryMB);
+      fill("#set-jvm", (s.jvmArgs || []).join("\n"));
+      fill("#set-port", s.serverPort);
+      fill("#set-host", s.host);
+      fill("#set-java", s.javaPath);
+      $("#java-name").textContent = s.javaAvailable ? s.javaVersion : "Java not found";
+      $("#java-bin").textContent = s.javaAvailable ? s.java : "";
+      $("#btn-install-runtime").hidden = s.javaAvailable;
+      const tag = s.jarAvailable ? s.jarTag || "Local JAR" : "Not installed";
+      $("#game-tag").textContent = tag;
+      $("#dl-tag").textContent = tag;
+      $("#game-path").textContent = s.jarAvailable ? s.jar : "Download the game first";
       state.javaAvailable = s.javaAvailable;
       state.jarAvailable = s.jarAvailable;
       if (s.version) $(".side-version").textContent = s.version;
@@ -172,21 +191,6 @@
     btn.addEventListener("click", () => showView(btn.dataset.goto));
   });
 
-  $$("[data-open-modal]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const m = document.getElementById(`modal-${btn.dataset.openModal}`);
-      if (m) m.hidden = false;
-    });
-  });
-  $$("[data-close-modal]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      btn.closest(".modal").hidden = true;
-    });
-  });
-  $("#modal-game-config")?.addEventListener("click", (e) => {
-    if (e.target.id === "modal-game-config") e.target.hidden = true;
-  });
-
   async function launch(kind) {
     state.mode = kind;
     const serverBox = $("#server-cmd-box");
@@ -234,29 +238,26 @@
     } catch (error) { log("ERROR", error.message); }
   });
 
-  $("#btn-download")?.addEventListener("click", async () => {
-    const active = $("#active-download");
-    const empty = $("#dl-empty");
-    active.hidden = false;
-    empty.hidden = true;
-    $("#dl-file").textContent = "Backrooms JAR";
-    log("INFO", "Checking for the latest official Backrooms release...");
+  $("#btn-download").addEventListener("click", async () => {
+    const button = $("#btn-download");
+    const status = $("#dl-status");
+    button.disabled = true;
+    status.textContent = "Checking the latest release…";
     try {
       const result = await api("download", "POST", {});
-      if (result.updated) {
-        const li = document.createElement("li");
-        li.textContent = `${result.tag} · ${result.path}`;
-        $("#dl-history").prepend(li);
-        log("INFO", `Installed ${result.tag}`);
-      } else {
-        log("INFO", `Already up to date (${result.tag})`);
-      }
+      status.textContent = result.updated ? `Installed ${result.tag}` : `Already up to date (${result.tag})`;
+      log("INFO", status.textContent);
       if (result.note) log("INFO", result.note);
-    } catch (error) { log("ERROR", error.message); }
-    finally { active.hidden = true; empty.hidden = false; await refreshStatus(); }
+    } catch (error) {
+      status.textContent = error.message;
+      log("ERROR", error.message);
+    } finally {
+      button.disabled = false;
+      await refreshStatus();
+    }
   });
 
-  $("#btn-install-runtime")?.addEventListener("click", async () => {
+  $("#btn-install-runtime").addEventListener("click", async () => {
     log("INFO", "Installing the latest Temurin LTS runtime...");
     showView("console");
     try {
@@ -266,16 +267,21 @@
     } catch (error) { log("ERROR", error.message); }
   });
 
-  $("#btn-save-settings")?.addEventListener("click", async () => {
-    const max = Number($("#set-max-mem")?.value || 2048);
-    try {
-      await api("settings", "PUT", { memoryMB: max });
-      state.memory = max;
-      $("#ov-memory").textContent = String(max);
-      log("INFO", "Settings saved");
-      showView("overview");
-    } catch (error) { log("ERROR", error.message); }
-  });
+  const jvmArgs = () => $("#set-jvm").value.split("\n").map((a) => a.trim()).filter(Boolean);
+  const forms = {
+    host: () => ({ host: $("#set-host").value.trim() }),
+    port: () => ({ serverPort: Number($("#set-port").value) }),
+    java: () => ({ javaPath: $("#set-java").value.trim() }),
+  };
+  $$("[data-save]").forEach((b) => b.addEventListener("click", () => save(forms[b.dataset.save]())));
+  $("#btn-save-settings").addEventListener("click", () =>
+    save({ memoryMB: Number($("#set-max-mem").value), jvmArgs: jvmArgs() }));
+  $("#btn-restore").addEventListener("click", () => save({ memoryMB: 2048, jvmArgs: ["-XX:+UseG1GC"] }));
+
+  $$("[data-open]").forEach((b) => b.addEventListener("click", async () => {
+    try { await api("open", "POST", { target: b.dataset.open }); }
+    catch (error) { log("ERROR", error.message); }
+  }));
 
   $$(".chip").forEach((chip) => {
     chip.addEventListener("click", () => {

@@ -77,13 +77,6 @@
             </span>
             <span class="play-cta-sub" id="cta-sub">Checking…</span>
           </button>
-          <span id="ov-name" hidden>Backroom</span>
-          <span class="status ready" id="ov-status" hidden>Ready</span>
-          <span id="ov-type" hidden>Game</span>
-          <span id="ov-java" hidden>OpenJDK 21</span>
-          <span id="ov-runtime-name" hidden>OpenJDK 21</span>
-          <span id="ov-runtime-status" hidden>Installed</span>
-          <span id="ov-memory" hidden>4096</span>
         </div>
 
         <div class="home-cards">
@@ -117,57 +110,30 @@
         <header class="view-head">
           <div>
             <h1 class="view-title">Games</h1>
-            <p class="view-sub">Each game has its own JAR, Java version, and memory.</p>
+            <p class="view-sub">The Backrooms game installed by this launcher.</p>
           </div>
-          <button class="btn primary" id="btn-add-game">New game</button>
         </header>
-
-        <div class="panel list" id="game-list">
+        <div class="panel list">
           <div class="row">
             <div class="row-main">
               <div class="thumb t-game">BR</div>
               <div>
-                <h3>Backroom</h3>
-                <p class="meta">v1.0.0<i></i>Executable JAR<i></i>Java 21<i></i><span class="status ready">Ready</span></p>
+                <h3>Backrooms</h3>
+                <p class="meta"><span id="game-tag">—</span><i></i><span id="game-path">Not installed</span></p>
               </div>
             </div>
             <div class="btn-row">
               <button class="btn play btn-play-game">Play</button>
-              <button class="btn" data-open-modal="game-config">Configure</button>
-              <button class="btn ghost">Open folder</button>
-              <button class="btn ghost danger">Remove</button>
+              <button class="btn ghost" data-open="game">Open folder</button>
             </div>
           </div>
         </div>
-
-        <h3 class="section-label">Add a game</h3>
+        <h3 class="section-label">Join a world</h3>
         <div class="panel form">
-          <div class="form-grid">
-            <label>Name<input type="text" id="game-name" value="Backroom" /></label>
-            <label>Java version
-              <select id="game-runtime">
-                <option>OpenJDK 21</option>
-                <option>Eclipse Temurin 21</option>
-                <option>Eclipse Temurin 25</option>
-              </select>
-            </label>
-            <label class="full">JAR file or URL
-              <div class="input-row">
-                <input type="text" id="game-jar" value="/games/backroom.jar" />
-                <button class="btn">Browse</button>
-              </div>
-            </label>
-            <label class="full">Working folder
-              <div class="input-row">
-                <input type="text" id="game-workdir" value="/games/backroom/" />
-                <button class="btn">Browse</button>
-              </div>
-            </label>
-          </div>
-          <div class="btn-row end">
-            <button class="btn">Import JAR</button>
-            <button class="btn primary">Save</button>
-          </div>
+          <label>Host address (leave empty to play on your own)
+            <input type="text" id="set-host" placeholder="192.168.1.10:7777" />
+          </label>
+          <div class="btn-row end"><button class="btn primary" data-save="host">Save</button></div>
         </div>
       </section>
 
@@ -176,57 +142,27 @@
         <header class="view-head">
           <div>
             <h1 class="view-title">Servers</h1>
-            <p class="view-sub">Kept separate from games, with their own JAR, memory, and console.</p>
+            <p class="view-sub">Host a world for friends on your network.</p>
           </div>
-          <button class="btn primary">New server</button>
         </header>
-
         <div class="panel list">
           <div class="row">
             <div class="row-main">
               <div class="thumb t-server">SV</div>
               <div>
-                <h3>Backroom Dedicated Server</h3>
-                <p class="meta">backroom-server.jar<i></i>OpenJDK 21<i></i><span class="status stopped">Stopped</span></p>
+                <h3>Backrooms Server</h3>
+                <p class="meta">Uses the installed game JAR and memory limit</p>
               </div>
             </div>
             <div class="btn-row">
               <button class="btn play" id="btn-start-server">Start</button>
-              <button class="btn">Configure</button>
-              <button class="btn ghost">Open folder</button>
             </div>
           </div>
         </div>
-
         <h3 class="section-label">Configuration</h3>
         <div class="panel form">
-          <div class="form-grid">
-            <label>Name<input type="text" value="Backroom Dedicated Server" /></label>
-            <label>Java version
-              <select>
-                <option>OpenJDK 21</option>
-                <option>Eclipse Temurin 21</option>
-              </select>
-            </label>
-            <label class="full">Server JAR
-              <div class="input-row">
-                <input type="text" value="backroom-server.jar" />
-                <button class="btn">Browse</button>
-              </div>
-            </label>
-            <label class="full">Working folder
-              <div class="input-row">
-                <input type="text" value="./servers/backroom/" />
-                <button class="btn">Browse</button>
-              </div>
-            </label>
-            <label>Minimum memory (MB)<input type="number" value="1024" min="256" /></label>
-            <label>Maximum memory (MB)<input type="number" value="4096" min="512" /></label>
-          </div>
-          <div class="btn-row end">
-            <button class="btn">JVM arguments</button>
-            <button class="btn primary">Save</button>
-          </div>
+          <label>Port<input type="number" id="set-port" min="1" max="65535" /></label>
+          <div class="btn-row end"><button class="btn primary" data-save="port">Save</button></div>
         </div>
       </section>
 
@@ -235,57 +171,16 @@
         <header class="view-head">
           <div>
             <h1 class="view-title">Downloads</h1>
-            <p class="view-sub">Fetch a game or server JAR. Java installs live under Java.</p>
+            <p class="view-sub">Get the latest official Backrooms release.</p>
           </div>
         </header>
-
-        <div class="panel form">
-          <div class="form-grid">
-            <label>Name<input type="text" id="dl-name" value="Backroom" /></label>
-            <label>Type
-              <select id="dl-type">
-                <option>Game</option>
-                <option>Server</option>
-              </select>
-            </label>
-            <label class="full">JAR URL<input type="url" id="dl-url" placeholder="https://github.com/…/Backrooms-v1.0.45.jar" /></label>
-            <label class="full">Save to
-              <div class="input-row">
-                <input type="text" value="./games/backroom/" />
-                <button class="btn">Browse</button>
-              </div>
-            </label>
+        <div class="panel pad">
+          <p>Installed version: <strong id="dl-tag">—</strong></p>
+          <div class="btn-row">
+            <button class="btn primary" id="btn-download">Check for update</button>
+            <button class="btn ghost" data-open="game">Open folder</button>
           </div>
-          <div class="btn-row end">
-            <button class="btn primary" id="btn-download">Download</button>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <h3 class="section-label">In progress</h3>
-            <div class="panel pad">
-              <div class="download-item" id="active-download" hidden>
-                <div class="download-head">
-                  <strong id="dl-file">backroom.jar</strong>
-                  <button class="btn sm ghost danger">Cancel</button>
-                </div>
-                <div class="progress"><div class="progress-bar" id="dl-bar" style="width:0%"></div></div>
-                <div class="meta-row">
-                  <span id="dl-pct">0%</span>
-                  <span id="dl-size">0 MB / 0 MB</span>
-                </div>
-              </div>
-              <p class="empty" id="dl-empty">Nothing downloading.</p>
-            </div>
-          </div>
-          <div>
-            <h3 class="section-label">History</h3>
-            <ul class="history panel" id="dl-history">
-              <li><span>OpenJDK 21 runtime</span><span class="tag">Completed</span></li>
-              <li><span>backroom.jar</span><span class="tag">Completed</span></li>
-            </ul>
-          </div>
+          <p class="empty" id="dl-status" role="status"></p>
         </div>
       </section>
 
@@ -294,62 +189,29 @@
         <header class="view-head">
           <div>
             <h1 class="view-title">Java</h1>
-            <p class="view-sub">Use a Java install from this computer, or download Eclipse Temurin (LTS 21+).</p>
+            <p class="view-sub">Uses Java found on this computer, or downloads Eclipse Temurin.</p>
           </div>
         </header>
-
         <div class="panel list">
           <div class="row">
             <div class="row-main">
-              <div class="thumb t-java">21</div>
+              <div class="thumb t-java">J</div>
               <div>
-                <h3>Eclipse Temurin 21</h3>
-                <p class="meta">21.x<i></i>Auto architecture<i></i><span class="status ready">Installed</span></p>
+                <h3 id="java-name">Checking…</h3>
+                <p class="meta" id="java-bin"></p>
               </div>
             </div>
             <div class="btn-row">
-              <button class="btn primary">Set default</button>
-              <button class="btn">Details</button>
-              <button class="btn ghost danger">Remove</button>
+              <button class="btn primary" id="btn-install-runtime">Download Temurin</button>
             </div>
           </div>
         </div>
-
-        <div class="grid-2">
-          <div>
-            <h3 class="section-label">Install</h3>
-            <div class="panel form">
-              <div class="form-grid one">
-                <label>Distribution
-                  <select><option>Eclipse Temurin</option></select>
-                </label>
-                <label>Version
-                  <select id="rt-version">
-                    <option>21</option>
-                    <option>25</option>
-                  </select>
-                </label>
-                <label>Architecture
-                  <select>
-                    <option>Auto-detect</option>
-                    <option>x64</option>
-                    <option>aarch64</option>
-                  </select>
-                </label>
-              </div>
-              <div class="btn-row end">
-                <button class="btn primary" id="btn-install-runtime">Download and install</button>
-              </div>
-            </div>
-          </div>
-          <div>
-            <h3 class="section-label">Behavior</h3>
-            <div class="panel pad">
-              <label class="check"><input type="checkbox" checked /> Detect a compatible Java automatically</label>
-              <label class="check"><input type="checkbox" checked /> Offer to install when none is found</label>
-              <label class="check"><input type="checkbox" /> Update Java automatically</label>
-            </div>
-          </div>
+        <h3 class="section-label">Custom Java</h3>
+        <div class="panel form">
+          <label>Path to the java executable (leave empty to detect automatically)
+            <input type="text" id="set-java" />
+          </label>
+          <div class="btn-row end"><button class="btn primary" data-save="java">Save</button></div>
         </div>
       </section>
 
@@ -376,8 +238,7 @@
         <div class="btn-row spread">
           <div class="btn-row">
             <button class="btn" id="btn-clear-log">Clear</button>
-            <button class="btn">Save log</button>
-            <button class="btn ghost">Open log folder</button>
+            <button class="btn ghost" data-open="logs">Open log folder</button>
           </div>
           <button class="btn danger" id="btn-terminate">Terminate</button>
         </div>
@@ -396,18 +257,12 @@
         <header class="view-head">
           <div>
             <h1 class="view-title">Settings</h1>
-            <p class="view-sub">Defaults for new profiles.</p>
+            <p class="view-sub">Appearance and launch options.</p>
           </div>
         </header>
 
-        <h3 class="section-label">General</h3>
+        <h3 class="section-label">Appearance</h3>
         <div class="panel prefs">
-          <label class="pref"><span>Language</span>
-            <select id="set-lang">
-              <option>English (US)</option>
-              <option>Tiếng Việt</option>
-            </select>
-          </label>
           <label class="pref"><span>Theme</span>
             <select id="set-theme">
               <option>System</option>
@@ -427,46 +282,16 @@
               <button type="button" class="swatch" data-accent="red" style="--sw:#b91c1c" aria-label="Red" title="Red" aria-pressed="false"></button>
             </div>
           </div>
-          <label class="pref"><span>Minimize to tray</span>
-            <select>
-              <option>Off</option>
-              <option>On</option>
-            </select>
-          </label>
         </div>
 
-        <h3 class="section-label">Java</h3>
-        <div class="panel prefs">
-          <label class="pref"><span>Default Java</span>
-            <select>
-              <option>OpenJDK 21</option>
-              <option>Eclipse Temurin 21</option>
-            </select>
-          </label>
-          <label class="pref"><span>Detect Java automatically</span>
-            <select><option>On</option><option>Off</option></select>
-          </label>
-          <label class="pref"><span>Offer to install Java</span>
-            <select><option>On</option><option>Off</option></select>
-          </label>
-        </div>
-
-        <h3 class="section-label">Memory</h3>
-        <div class="panel prefs">
-          <label class="pref"><span>Minimum (MB)</span><input type="number" id="set-min-mem" value="1024" /></label>
-          <label class="pref"><span>Maximum (MB)</span><input type="number" id="set-max-mem" value="4096" /></label>
-        </div>
-
-        <h3 class="section-label">Advanced</h3>
-        <div class="btn-row">
-          <button class="btn">JVM arguments</button>
-          <button class="btn">Environment variables</button>
-          <button class="btn ghost">Java folder</button>
-          <button class="btn ghost">Logs folder</button>
+        <h3 class="section-label">Launch</h3>
+        <div class="panel form">
+          <label>Maximum memory (MB)<input type="number" id="set-max-mem" min="512" max="16384" /></label>
+          <label>JVM arguments, one per line<textarea class="jvm-box" id="set-jvm" rows="3"></textarea></label>
         </div>
 
         <div class="btn-row end save-row">
-          <button class="btn">Restore defaults</button>
+          <button class="btn" id="btn-restore">Restore defaults</button>
           <button class="btn primary" id="btn-save-settings">Save</button>
         </div>
       </section>
@@ -479,40 +304,6 @@
     <span>Java <strong id="sb-java">OpenJDK 21</strong></span>
     <span class="sb-ready"><span class="dot"></span><span id="sb-ready">Ready</span></span>
   </footer>
-
-  <div class="modal" id="modal-game-config" hidden>
-    <div class="modal-card" role="dialog" aria-label="Game configuration">
-      <h2>Configure game</h2>
-      <div class="form-grid">
-        <label>Name<input type="text" value="Backroom" /></label>
-        <label>Java version
-          <select><option>OpenJDK 21</option></select>
-        </label>
-        <label class="full">Executable JAR
-          <div class="input-row">
-            <input type="text" value="backroom.jar" />
-            <button class="btn">Browse</button>
-          </div>
-        </label>
-        <label class="full">Working folder
-          <div class="input-row">
-            <input type="text" value="./games/backroom/" />
-            <button class="btn">Browse</button>
-          </div>
-        </label>
-        <label>Minimum memory (MB)<input type="number" value="1024" /></label>
-        <label>Maximum memory (MB)<input type="number" value="4096" /></label>
-        <label class="full">JVM arguments
-          <textarea class="jvm-box" rows="3">-XX:+UseG1GC
--XX:+ParallelRefProcEnabled</textarea>
-        </label>
-      </div>
-      <div class="btn-row end">
-        <button class="btn" data-close-modal>Cancel</button>
-        <button class="btn primary" data-close-modal>Save</button>
-      </div>
-    </div>
-  </div>
 
   <div class="modal palette" id="palette" hidden>
     <div class="palette-card" role="dialog" aria-label="Command menu">

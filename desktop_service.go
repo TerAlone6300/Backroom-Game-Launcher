@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 )
@@ -49,6 +50,8 @@ func (s *LauncherHTTPService) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 		s.settings(w, r)
 	case "logs":
 		s.logs(w, r)
+	case "open":
+		s.open(w, r)
 	default:
 		http.NotFound(w, r)
 	}
@@ -86,7 +89,8 @@ func (s *LauncherHTTPService) status(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{
 		"java": java, "javaVersion": javaVersion(java), "javaAvailable": javaOK,
 		"jar": jar, "jarAvailable": jarErr == nil, "memoryMB": cfg.MemoryMB,
-		"version": version, "serverPort": cfg.ServerPort, "language": cfg.Language, "running": running,
+		"version": version, "serverPort": cfg.ServerPort, "language": cfg.Language,
+		"jarTag": cfg.JarTag, "jvmArgs": cfg.JvmArgs, "javaPath": cfg.JavaPath, "host": cfg.Host, "running": running,
 	})
 }
 
@@ -290,7 +294,9 @@ func (s *LauncherHTTPService) settings(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		MemoryMB int `json:"memoryMB"`
 		ServerPort int `json:"serverPort"`
-		Host string `json:"host"`
+		Host *string `json:"host"`
+		JavaPath *string `json:"javaPath"`
+		JvmArgs []string `json:"jvmArgs"`
 		Language string `json:"language"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -299,7 +305,9 @@ func (s *LauncherHTTPService) settings(w http.ResponseWriter, r *http.Request) {
 	}
 	if input.MemoryMB != 0 { cfg.MemoryMB = input.MemoryMB }
 	if input.ServerPort != 0 { cfg.ServerPort = input.ServerPort }
-	if input.Host != "" { cfg.Host = input.Host }
+	if input.Host != nil { cfg.Host = strings.TrimSpace(*input.Host) }
+	if input.JavaPath != nil { cfg.JavaPath = strings.TrimSpace(*input.JavaPath) }
+	if input.JvmArgs != nil { cfg.JvmArgs = input.JvmArgs }
 	if input.Language == "vi" || input.Language == "en" { cfg.Language = input.Language }
 	cfg = sanitize(cfg)
 	if err := saveConfig(cfg); err != nil {
@@ -307,6 +315,53 @@ func (s *LauncherHTTPService) settings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]any{"ok": true, "memoryMB": cfg.MemoryMB, "serverPort": cfg.ServerPort})
+}
+
+// open shows one of the launcher's own folders in the system file manager.
+// The target is a fixed name, never a path from the page.
+func (s *LauncherHTTPService) open(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeError(w, fmt.Errorf("method not allowed"), http.StatusMethodNotAllowed)
+		return
+	}
+	var input struct{ Target string `json:"target"` }
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		writeError(w, err, http.StatusBadRequest)
+		return
+	}
+	var dir string
+	var err error
+	switch input.Target {
+	case "game":
+		dir, err = gameDir()
+	case "logs":
+		dir, err = configDir()
+		dir = filepath.Join(dir, "logs")
+	default:
+		writeError(w, fmt.Errorf("unknown folder"), http.StatusBadRequest)
+		return
+	}
+	if err == nil {
+		err = os.MkdirAll(dir, 0o755)
+	}
+	if err == nil {
+		opener := "xdg-open"
+		switch runtime.GOOS {
+		case "windows":
+			opener = "explorer"
+		case "darwin":
+			opener = "open"
+		}
+		cmd := exec.Command(opener, dir)
+		if err = cmd.Start(); err == nil {
+			go func() { _ = cmd.Wait() }()
+		}
+	}
+	if err != nil {
+		writeError(w, err, http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, map[string]bool{"ok": true})
 }
 
 func (s *LauncherHTTPService) logs(w http.ResponseWriter, r *http.Request) {
